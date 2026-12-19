@@ -1,11 +1,11 @@
 # Dataset registry. Paths are relative to the repo root (or OBSERVE_DATA_ROOT).
 # Type and attribute names below are the *canonical* (snake_case) names produced by the prepare step.
 om:
-  title: "Order Management (simulated order-to-cash)"
-  short: "Order Management"
-  description: "A simulated products company: it takes orders, bills them, then picks, packs and ships."
+  title: "A wholesaler of smart-home devices"
+  short: "Smart-home wholesaler"
+  description: "A fictional wholesaler selling smart speakers and smart displays to businesses across Europe: it takes orders, bills them, then picks, packs and ships."
   about:
-    story: "A products company takes customer orders, registers and bills them, then picks, packs and ships. Each order goes to the customer's sales rep. Warehousing checks stock, reorders when something is out, and bundles items into packages. A package can fail delivery more than once before it lands. This is a fictional company, built as a demo scenario."
+    story: "A fictional wholesaler sells smart speakers and smart displays to about fifteen business customers across Europe. Each order goes to the customer's sales rep. Warehousing checks stock, reorders when something is out, and bundles items into packages. A package can fail delivery more than once before it lands, and slow payers get reminders. The company is made up; the data is a simulation."
     starterQuestions:
       - "Where do orders wait the longest, and what would it cost us?"
       - "Which steps are repeated the most, and are they worth automating?"
@@ -23,11 +23,11 @@ om:
     - {object_type: orders, attribute: price, grain: "one per order"}
     - {object_type: items, attribute: price, grain: "one per item"}
 om2023:
-  title: "Order Management, 2023 edition (simulated order-to-cash)"
-  short: "Order Management (2023)"
-  description: "The original 2023 release of the same simulated products company."
+  title: "An office-tech reseller"
+  short: "Office-tech reseller"
+  description: "A fictional reseller equipping company offices with smart speakers and meeting-room displays: orders, billing, picking, packing and shipping."
   about:
-    story: "The original 2023 edition of the same fictional products company: orders, billing, picking, packing and shipping. Same story as Order Management, an earlier release of the data."
+    story: "A fictional reseller equips company offices with smart speakers and meeting-room displays. Sales reps confirm each order, the warehouse picks the items and reorders when stock runs out, packages go out by courier, and finance chases customers who pay late. The company is made up; the data is a simulation."
     starterQuestions:
       - "Where do orders wait the longest?"
       - "Which steps are repeated the most?"
@@ -45,9 +45,9 @@ om2023:
     - {object_type: orders, attribute: price, grain: "one per order"}
     - {object_type: items, attribute: price, grain: "one per item"}
 p2p:
-  title: "Procure-to-Pay (simulated SAP purchasing)"
-  short: "Procure-to-Pay"
-  description: "A simulated bike company buying parts: requisition, approval, purchase order, goods, invoice, payment."
+  title: "A bicycle maker buying its parts"
+  short: "Bike maker"
+  description: "A fictional bicycle manufacturer buying parts such as cranksets, chains and locks: requisition, approval, purchase order, goods receipt, invoice, payment."
   about:
     story: "A fictional bike company buys its parts the proper way: requisition, approval, purchase order, goods receipt, invoice, payment. The log is modelled on real SAP transactions. It has the problems every purchasing team knows, such as orders placed outside the process, duplicate payments and approvals that drag on."
     starterQuestions:
@@ -69,9 +69,9 @@ p2p:
     - {object_type: invoice_receipt, attribute: credit_amount, grain: "one per invoice receipt"}
     - {object_type: material, attribute: net_price, grain: "one per material line"}
 container:
-  title: "Container Logistics (simulated export shipping)"
-  short: "Container Logistics"
-  description: "A simulated exporter shipping goods overseas in containers, with trucks and forklifts."
+  title: "A manufacturer exporting goods by container"
+  short: "Export shipper"
+  description: "A fictional exporter shipping goods overseas in containers, with trucks and forklifts."
   about:
     story: "A fictional exporter ships goods overseas in containers. A transport document is opened, a container is ordered, a truck collects it and a forklift loads it. Vehicles leave twice a week with limited space, so containers sometimes miss their departure and wait for the next one."
     starterQuestions:
@@ -89,9 +89,9 @@ container:
   resource: {kind: object, object_types: [truck, forklift], qualifier_priority: []}
   money: []
 bpic19:
-  title: "Purchase orders at a paints company (real, BPI 2019)"
-  short: "BPI 2019 Purchasing"
-  description: "Real, anonymised SAP purchasing data of a multinational coatings company (a 1-in-40 sample of purchase orders)."
+  title: "A paints and coatings manufacturer (real data)"
+  short: "Paints manufacturer"
+  description: "Real, anonymised purchasing data from a multinational paints and coatings company (a 1-in-40 sample of purchase orders)."
   about:
     story: "Real, anonymised purchasing data from a large paints and coatings company running SAP. Each purchase-order line goes through a three-way match of order, goods receipt and invoice before it is paid. In practice invoices arrive before goods, orders get changed mid-flight and payments get blocked."
     starterQuestions:
@@ -109,9 +109,9 @@ bpic19:
   resource: {kind: event_attribute, attribute: resource, null_values: ["NONE"]}
   money: []
 bpic17:
-  title: "Loan applications at a Dutch bank (real, BPI 2017)"
-  short: "BPI 2017 Loans"
-  description: "Real, anonymised loan applications of a Dutch bank (a 1-in-30 sample of applications)."
+  title: "A Dutch bank lending to consumers (real data)"
+  short: "Consumer-loans bank"
+  description: "Real, anonymised personal-loan applications at a Dutch bank (a 1-in-30 sample of applications)."
   about:
     story: "Real, anonymised loan applications from a Dutch bank. A customer applies, the bank makes one or more offers, and the customer accepts, refuses or cancels. Applications loop through repeated status changes and extra offers, so thousands of different paths appear."
     starterQuestions:
@@ -129,3 +129,18 @@ bpic17:
     families: {fulfilment: application}
   resource: {kind: event_attribute, attribute: resource}
   money: []
+  enrich:
+    rename_object_types: {case_r: resource}      # the conversion's Case_R objects are the bank's users
+    null_values: ["Unknown"]
+    links:
+      - {source: offer, target: application, attribute: case, qualifier: "offer for"}
+    attributes_from_events:
+      application: {case: application_case, RequestedAmount: requested_amount, LoanGoal: loan_goal, ApplicationType: application_type}
+      offer: {case: application_case, OfferedAmount: offered_amount, MonthlyCost: monthly_cost, NumberOfTerms: number_of_terms,
+              FirstWithdrawalAmount: first_withdrawal_amount, CreditScore: credit_score, Accepted: accepted, Selected: selected}
+  notes: >-
+    Offers belong to applications. Offers per application: count `O_Create Offer` events per case_id in case_events_application,
+    or join o2o (qualifier 'offer for', source = offer, target = application). offer_current.application_case and
+    application_current.application_case equal case_events_application.case_id. Offer terms (offered_amount, monthly_cost,
+    number_of_terms, accepted) are on offer_current; requested_amount, loan_goal, application_type on application_current.
+    The `resource` objects are the bank's staff accounts.

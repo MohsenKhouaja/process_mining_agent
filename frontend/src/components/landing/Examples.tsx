@@ -33,7 +33,7 @@ export function Examples() {
     <section id="examples" aria-labelledby="ex-h" className="scroll-mt-16 border-t py-20 sm:py-28">
       <div className={WRAP}>
         <SectionHead id="ex-h" eyebrow="Examples" title="Four questions, and the kind of answer each one gets.">
-          Each chart below is recorded output from the simulated Order Management company, drawn by the same components the chat uses.
+          Each chart below is recorded output from the simulated smart-home wholesaler, drawn by the same components the chat uses.
         </SectionHead>
         <ol className="mt-14 divide-y border-y">
           {EXAMPLES.map((e, i) => (

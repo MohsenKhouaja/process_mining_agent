@@ -169,6 +169,38 @@ def _load_json(con: duckdb.DuckDBPyConnection, path: Path, cfg: DatasetConfig) -
         _copy_rows(con, table, rows)
 
 
+# --------------------------------------------------------------------------- enrichment
+
+
+def _enrich(con: duckdb.DuckDBPyConnection, cfg: DatasetConfig) -> None:
+    """Repair bare OCEL objects from their events (config `enrich`): rename types, add links and attributes."""
+    en = cfg.enrich
+    for old, new in en.rename_object_types.items():
+        con.execute("update stg_objects set object_type = ? where object_type = ?", [new, old])
+    nulls = ", ".join(_lit(v) for v in ["", *en.null_values])
+    for t, cols in en.attributes_from_events.items():
+        for attr, col in cols.items():
+            con.execute(
+                f"""insert into stg_obj_attrs
+                    select eo.object_id, {_lit(col)}, ea.value_text, ev.ts_text
+                    from stg_event_objects eo
+                    join stg_objects o on o.object_id = eo.object_id and o.object_type = {_lit(t)}
+                    join stg_event_attrs ea on ea.event_id = eo.event_id and ea.attribute = {_lit(attr)}
+                    join stg_events ev on ev.event_id = eo.event_id
+                    where ea.value_text not in ({nulls})"""
+            )
+    for rule in en.links:
+        def keyed(t: str) -> str:
+            return f"""select distinct eo.object_id, ea.value_text as k from stg_event_objects eo
+                       join stg_objects o on o.object_id = eo.object_id and o.object_type = {_lit(t)}
+                       join stg_event_attrs ea on ea.event_id = eo.event_id and ea.attribute = {_lit(rule.attribute)}
+                       where ea.value_text not in ({nulls})"""
+        con.execute(
+            f"""insert into stg_o2o select distinct s.object_id, t.object_id, {_lit(rule.qualifier)}
+                from ({keyed(rule.source)}) s join ({keyed(rule.target)}) t on s.k = t.k"""
+        )
+
+
 # --------------------------------------------------------------------------- derivation
 
 
@@ -432,6 +464,7 @@ def prepare_dataset(dataset_id: str, out_dir: Path | str | None = None, source: 
             _load_json(con, src, cfg)
         else:
             _load_sqlite(con, src, cfg)
+        _enrich(con, cfg)
         info = _derive(con, cfg)
         tax = _taxonomy(con, cfg, info)
         for ct in cfg.case_types.build:
