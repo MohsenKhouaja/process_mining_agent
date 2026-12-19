@@ -1,0 +1,388 @@
+{
+  "meta": {
+    "dataset": "order_management.sqlite (OCEL 2.0, order-to-cash)",
+    "flattened_object_type": "items",
+    "object_types": [
+      "customers",
+      "employees",
+      "items",
+      "orders",
+      "packages",
+      "products"
+    ],
+    "n_events_total": 21008,
+    "n_cases": 7659,
+    "n_events_flattened": 60935,
+    "mean_events_per_case": 7.96
+  },
+  "stat_tiles": {
+    "distinct_variants": 276,
+    "deviation_pct": 84.6,
+    "rework_pct": 11.1,
+    "mean_events_per_case": 7.96,
+    "n_cases": 7659,
+    "top_variant_coverage_pct": 15.4
+  },
+  "variants": {
+    "total_distinct": 276,
+    "top_variant_coverage_pct": 15.45,
+    "happy_path": "place order -> confirm order -> pick item -> create package -> send package -> package delivered -> pay order",
+    "top": [
+      {
+        "variant": "place order -> confirm order -> pick item -> create package -> send package -> package delivered -> pay order",
+        "n_activities": 7,
+        "count": 1183,
+        "pct": 15.45
+      },
+      {
+        "variant": "place order -> confirm order -> pay order -> pick item -> create package -> send package -> package delivered",
+        "n_activities": 7,
+        "count": 602,
+        "pct": 7.86
+      },
+      {
+        "variant": "place order -> confirm order -> pick item -> create package -> send package -> package delivered -> payment reminder -> pay order",
+        "n_activities": 8,
+        "count": 596,
+        "pct": 7.78
+      },
+      {
+        "variant": "place order -> pick item -> confirm order -> create package -> send package -> package delivered -> pay order",
+        "n_activities": 7,
+        "count": 585,
+        "pct": 7.64
+      },
+      {
+        "variant": "place order -> confirm order -> pick item -> pay order -> create package -> send package -> package delivered",
+        "n_activities": 7,
+        "count": 566,
+        "pct": 7.39
+      },
+      {
+        "variant": "place order -> confirm order -> item out of stock -> reorder item -> pay order -> pick item -> create package -> send package -> package delivered",
+        "n_activities": 9,
+        "count": 264,
+        "pct": 3.45
+      },
+      {
+        "variant": "place order -> pick item -> confirm order -> create package -> send package -> package delivered -> payment reminder -> pay order",
+        "n_activities": 8,
+        "count": 240,
+        "pct": 3.13
+      },
+      {
+        "variant": "place order -> pick item -> confirm order -> pay order -> create package -> send package -> package delivered",
+        "n_activities": 7,
+        "count": 221,
+        "pct": 2.89
+      }
+    ]
+  },
+  "activity_frequencies": [
+    {
+      "activity": "place order",
+      "count": 7659
+    },
+    {
+      "activity": "pick item",
+      "count": 7659
+    },
+    {
+      "activity": "confirm order",
+      "count": 7659
+    },
+    {
+      "activity": "pay order",
+      "count": 7659
+    },
+    {
+      "activity": "create package",
+      "count": 7659
+    },
+    {
+      "activity": "send package",
+      "count": 7659
+    },
+    {
+      "activity": "package delivered",
+      "count": 7659
+    },
+    {
+      "activity": "payment reminder",
+      "count": 2214
+    },
+    {
+      "activity": "failed delivery",
+      "count": 2020
+    },
+    {
+      "activity": "item out of stock",
+      "count": 1544
+    },
+    {
+      "activity": "reorder item",
+      "count": 1544
+    }
+  ],
+  "start_activities": [
+    {
+      "activity": "place order",
+      "count": 7659
+    }
+  ],
+  "end_activities": [
+    {
+      "activity": "pay order",
+      "count": 4278
+    },
+    {
+      "activity": "package delivered",
+      "count": 3381
+    }
+  ],
+  "throughput": [
+    {
+      "period": "2023-04",
+      "cases_started": 255
+    },
+    {
+      "period": "2023-05",
+      "cases_started": 782
+    },
+    {
+      "period": "2023-06",
+      "cases_started": 721
+    },
+    {
+      "period": "2023-07",
+      "cases_started": 711
+    },
+    {
+      "period": "2023-08",
+      "cases_started": 713
+    },
+    {
+      "period": "2023-09",
+      "cases_started": 673
+    },
+    {
+      "period": "2023-10",
+      "cases_started": 716
+    },
+    {
+      "period": "2023-11",
+      "cases_started": 687
+    },
+    {
+      "period": "2023-12",
+      "cases_started": 675
+    },
+    {
+      "period": "2024-01",
+      "cases_started": 655
+    },
+    {
+      "period": "2024-02",
+      "cases_started": 599
+    },
+    {
+      "period": "2024-03",
+      "cases_started": 472
+    }
+  ],
+  "duration": {
+    "unit": "days",
+    "mean": 15.87,
+    "p50": 11.2,
+    "p75": 21.78,
+    "p90": 31.96,
+    "p99": 63.77,
+    "max": 93.55
+  },
+  "duration_hist": [
+    {
+      "bucket": "0-5d",
+      "cases": 729
+    },
+    {
+      "bucket": "5-10d",
+      "cases": 2735
+    },
+    {
+      "bucket": "10-15d",
+      "cases": 1343
+    },
+    {
+      "bucket": "15-20d",
+      "cases": 611
+    },
+    {
+      "bucket": "20-25d",
+      "cases": 844
+    },
+    {
+      "bucket": "25-30d",
+      "cases": 546
+    },
+    {
+      "bucket": "30-40d",
+      "cases": 316
+    },
+    {
+      "bucket": "40+d",
+      "cases": 535
+    }
+  ],
+  "rework": {
+    "rework_pct": 11.07,
+    "top_repeated": [
+      {
+        "activity": "failed delivery",
+        "extra_occurrences": 654,
+        "cases_affected": 468
+      },
+      {
+        "activity": "payment reminder",
+        "extra_occurrences": 501,
+        "cases_affected": 404
+      }
+    ]
+  },
+  "deviation": {
+    "deviation_pct": 84.55,
+    "happy_path_pct": 15.45,
+    "happy_path": "place order -> confirm order -> pick item -> create package -> send package -> package delivered -> pay order"
+  },
+  "bottlenecks": [
+    {
+      "transition": "confirm order -> payment reminder",
+      "src": "confirm order",
+      "dst": "payment reminder",
+      "avg_wait_days": 20.0,
+      "n": 30
+    },
+    {
+      "transition": "payment reminder -> payment reminder",
+      "src": "payment reminder",
+      "dst": "payment reminder",
+      "avg_wait_days": 20.0,
+      "n": 468
+    },
+    {
+      "transition": "reorder item -> payment reminder",
+      "src": "reorder item",
+      "dst": "payment reminder",
+      "avg_wait_days": 15.04,
+      "n": 61
+    },
+    {
+      "transition": "package delivered -> payment reminder",
+      "src": "package delivered",
+      "dst": "payment reminder",
+      "avg_wait_days": 13.95,
+      "n": 1606
+    },
+    {
+      "transition": "reorder item -> pick item",
+      "src": "reorder item",
+      "dst": "pick item",
+      "avg_wait_days": 6.55,
+      "n": 872
+    },
+    {
+      "transition": "payment reminder -> pay order",
+      "src": "payment reminder",
+      "dst": "pay order",
+      "avg_wait_days": 5.69,
+      "n": 1669
+    },
+    {
+      "transition": "pick item -> payment reminder",
+      "src": "pick item",
+      "dst": "payment reminder",
+      "avg_wait_days": 5.3,
+      "n": 40
+    },
+    {
+      "transition": "payment reminder -> pick item",
+      "src": "payment reminder",
+      "dst": "pick item",
+      "avg_wait_days": 5.18,
+      "n": 45
+    }
+  ],
+  "resources": {
+    "events_per_employee": [
+      {
+        "employee": "Mahsa Bafrani",
+        "events": 1906
+      },
+      {
+        "employee": "Marco Pegoraro",
+        "events": 1895
+      },
+      {
+        "employee": "Benedikt Knopp",
+        "events": 1853
+      },
+      {
+        "employee": "Leah Tacke genannt Unterberg",
+        "events": 1846
+      },
+      {
+        "employee": "Nina Graves",
+        "events": 1828
+      },
+      {
+        "employee": "Christopher Schwanen",
+        "events": 1800
+      },
+      {
+        "employee": "Detlef Wetzeler",
+        "events": 1766
+      },
+      {
+        "employee": "Christine von Dobbert",
+        "events": 513
+      },
+      {
+        "employee": "Alessandro Berti",
+        "events": 471
+      },
+      {
+        "employee": "Eduardo Goulart Rocha",
+        "events": 470
+      },
+      {
+        "employee": "Wil van der Aalst",
+        "events": 461
+      },
+      {
+        "employee": "Istvan Koren",
+        "events": 454
+      }
+    ],
+    "by_role": [
+      {
+        "role": "employee",
+        "events": 10747
+      },
+      {
+        "role": "shipper",
+        "events": 2567
+      },
+      {
+        "role": "sales person",
+        "events": 2000
+      },
+      {
+        "role": "packer",
+        "events": 1128
+      },
+      {
+        "role": "forwarder",
+        "events": 1128
+      }
+    ]
+  }
+}
