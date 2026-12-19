@@ -44,7 +44,13 @@ class Deps:
 
 def new_turn() -> dict[str, Any]:
     return {"llm_calls": 0, "tool_calls": 0, "run_sql_calls": 0, "consecutive_sql_failures": 0,
-            "last_failed_sql_fp": None, "cost_usd": 0.0, "input_tokens": 0, "output_tokens": 0, "limit_hit": None}
+            "last_failed_sql_fp": None, "cost_usd": 0.0, "input_tokens": 0, "output_tokens": 0, "limit_hit": None,
+            "arg_parse_failures": 0, "arg_repairs": 0, "arg_errors": 0}
+
+
+def bump(turn: dict[str, Any], key: str) -> None:
+    """Increment a turn counter (turns checkpointed before the counter existed start at 0)."""
+    turn[key] = int(turn.get(key) or 0) + 1
 
 
 @dataclass

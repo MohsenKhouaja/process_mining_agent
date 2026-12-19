@@ -6,7 +6,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from observe.graph.build import RECURSION_LIMIT, build_graph
 from observe.llm import ModelProfile
 from observe.runtime import build_local_deps
-from observe.testing import ScriptedChatModel, call, say
+from observe.testing import ScriptedChatModel, call, raw_call, say
 from observe.tools.base import MAX_TOOL_CALLS
 
 pytestmark = pytest.mark.golden
@@ -125,3 +125,39 @@ async def test_unknown_tool_and_bad_arguments_are_tool_messages_not_crashes(deps
     tms = [m for m in state["messages"] if m.type == "tool"]
     assert "Unknown tool" in tms[0].content and tms[1].content
     assert types(events).count("tool-output-error") >= 1
+
+
+async def test_swallowed_purpose_is_repaired_before_the_tool_runs_and_in_history(deps):
+    bad = {"query": 'select count(*) as n from events" purpose="count events"'}
+    model = ScriptedChatModel([call("run_sql", bad, "r1"), say("done")])
+    g = build_graph(deps, MemorySaver(), lambda: model, PROFILE)
+    events, state = await run(g, "count", thread="th_rep1")
+    fixed = {"query": "select count(*) as n from events", "purpose": "count events"}
+    ai = [m for m in state["messages"] if m.type == "ai" and m.tool_calls][0]
+    assert ai.tool_calls[0]["args"] == fixed
+    assert next(e for e in events if e["type"] == "tool-input-available")["input"] == fixed
+    out = next(e for e in events if e["type"] == "tool-output-available")["output"]
+    assert out["status"] == "ok" and out["purpose"] == "count events"
+    assert state["turn"]["arg_repairs"] == 1 and state["turn"]["run_sql_calls"] == 1
+
+
+async def test_unrepairable_arguments_are_refused_without_spending_the_sql_budget(deps):
+    model = ScriptedChatModel([call("run_sql", {"purpose": "x", "query": "select 'abc from events"}, "r2"), say("done")])
+    g = build_graph(deps, MemorySaver(), lambda: model, PROFILE)
+    events, state = await run(g, "count", thread="th_rep2")
+    tm = [m for m in state["messages"] if m.type == "tool"][0]
+    assert "malformed" in tm.content and "did not use" in tm.content
+    assert state["turn"]["run_sql_calls"] == 0 and state["turn"]["consecutive_sql_failures"] == 0
+    assert state["turn"]["arg_errors"] == 1
+    assert any(e["type"] == "tool-output-error" and "Malformed" in e["errorText"] for e in events)
+
+
+async def test_non_strict_streamed_arguments_are_logged_with_the_raw_text(deps, caplog):
+    raw = '{"purpose": "count", "query": "select count(*) as n from events"'      # closing brace never sent
+    model = ScriptedChatModel([raw_call("run_sql", raw, "r3"), say("done")])
+    g = build_graph(deps, MemorySaver(), lambda: model, PROFILE)
+    with caplog.at_level("WARNING", logger="observe.graph"):
+        events, state = await run(g, "count", thread="th_rep3")
+    assert state["turn"]["arg_parse_failures"] == 1
+    assert any("not strict JSON" in r.getMessage() and "select count(*)" in r.getMessage() for r in caplog.records)
+    assert next(e for e in events if e["type"] == "tool-output-available")["output"]["status"] == "ok"

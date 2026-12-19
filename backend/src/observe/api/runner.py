@@ -51,6 +51,8 @@ class AgentRunner:
             yield {"type": "data-usage", "data": {
                 "llmCalls": t.get("llm_calls", 0), "toolCalls": t.get("tool_calls", 0), "inputTokens": t.get("input_tokens", 0),
                 "outputTokens": t.get("output_tokens", 0), "costUsd": t.get("cost_usd", 0.0), "limitHit": t.get("limit_hit"),
+                "argParseFailures": t.get("arg_parse_failures", 0), "argRepairs": t.get("arg_repairs", 0),
+                "argErrors": t.get("arg_errors", 0),
                 "model": current_slug()}}
         except Exception:  # noqa: BLE001
             pass

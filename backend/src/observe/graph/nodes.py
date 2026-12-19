@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import uuid
 from collections.abc import Callable
 from typing import Any
@@ -13,12 +14,15 @@ from langgraph.config import get_stream_writer
 
 from observe.graph.prompts import SYSTEM, dataset_block
 from observe.llm import ModelProfile, get_model, get_profile, price
-from observe.tools.base import MAX_TOOL_CALLS, Deps, ToolContext, new_turn
+from observe.tools.args import parse_strict
+from observe.tools.base import MAX_TOOL_CALLS, Deps, ToolContext, bump, new_turn
 from observe.tools.registry import BY_NAME, TOOLS
 
 BUDGET_NOTE = ("Budget reached for this question: do not call any more tools. Answer now with what you have, "
                "and say plainly what you could not check.")
 COMPACT_CHARS = 400
+RAW_LOG_CHARS = 4000
+log = logging.getLogger("observe.graph")
 
 
 def _writer() -> Callable[[dict[str, Any]], None]:
@@ -74,6 +78,7 @@ def make_nodes(deps: Deps, model_factory: Callable[[], BaseChatModel] | None = N
         text_open = False
         n_text = 0
         started: dict[int, str] = {}
+        raw_args: dict[int, str] = {}     # streamed argument text per call index, in order of first appearance
         async for chunk in model.astream(messages):
             full = chunk if full is None else full + chunk
             c = chunk.content
@@ -94,6 +99,8 @@ def make_nodes(deps: Deps, model_factory: Callable[[], BaseChatModel] | None = N
                 if tc.get("name") and idx not in started:
                     started[idx] = tc.get("id") or f"call_{uuid.uuid4().hex[:8]}"
                     emit({"type": "tool-input-start", "toolCallId": started[idx], "toolName": tc["name"]})
+                if tc.get("args"):
+                    raw_args[idx] = raw_args.get(idx, "") + tc["args"]
                 if tc.get("args") and idx in started:
                     emit({"type": "tool-input-delta", "toolCallId": started[idx], "inputTextDelta": tc["args"]})
         if text_open:
@@ -101,10 +108,13 @@ def make_nodes(deps: Deps, model_factory: Callable[[], BaseChatModel] | None = N
         if full is None:
             full = AIMessageChunk(content="")
         calls = []
+        order = list(raw_args)
         for i, tc in enumerate(full.tool_calls if not limited else []):
             cid = tc.get("id") or started.get(i) or f"call_{uuid.uuid4().hex[:8]}"
-            calls.append({"name": tc["name"], "args": tc["args"], "id": cid, "type": "tool_call"})
-            emit({"type": "tool-input-available", "toolCallId": cid, "toolName": tc["name"], "input": tc["args"]})
+            raw = raw_args.get(order[i], "") if i < len(order) else ""
+            args = _checked_args(tc["name"], raw, tc["args"], turn)
+            calls.append({"name": tc["name"], "args": args, "id": cid, "type": "tool_call"})
+            emit({"type": "tool-input-available", "toolCallId": cid, "toolName": tc["name"], "input": args})
         emit({"type": "finish-step"})
         usage = full.usage_metadata or {}
         turn["llm_calls"] += 1
@@ -144,6 +154,16 @@ def make_nodes(deps: Deps, model_factory: Callable[[], BaseChatModel] | None = N
                 emit({"type": "tool-output-error", "toolCallId": cid, "errorText": text})
                 out_msgs.append(ToolMessage(content=text, tool_call_id=cid, name=name))
                 continue
+            if spec.repair is not None:
+                fix = spec.repair(args)
+                if fix.problem:
+                    bump(turn, "arg_errors")
+                    text = (f"Your {name} arguments were malformed: {fix.problem} Resend them as one JSON object with each value "
+                            "in its own key (`query` holds the SQL text only). This attempt did not use your query budget.")
+                    emit({"type": "tool-output-error", "toolCallId": cid, "errorText": f"Malformed arguments: {fix.problem}"})
+                    out_msgs.append(ToolMessage(content=text, tool_call_id=cid, name=name))
+                    continue
+                args = fix.args
             try:
                 res = await spec.fn(ctx, **args)
             except Exception as e:  # noqa: BLE001 - tools never raise to the graph
@@ -165,6 +185,31 @@ def make_nodes(deps: Deps, model_factory: Callable[[], BaseChatModel] | None = N
         return {"messages": out_msgs, "turn": turn, **update}
 
     return turn_init, root, tools
+
+
+def _checked_args(name: str, raw: str, lenient: dict[str, Any], turn: dict[str, Any]) -> dict[str, Any]:
+    """Prefer a strict parse of the streamed text over LangChain's lenient one; log (never silently accept) text
+    that is not strict JSON, and apply the tool's bounded repair. The raw text is logged so we can see what the
+    provider actually sent."""
+    args = lenient
+    if raw.strip():
+        strict = parse_strict(raw)
+        if strict is None:
+            bump(turn, "arg_parse_failures")
+            log.warning("tool %s: streamed arguments are not strict JSON (%d chars): %r", name, len(raw), raw[:RAW_LOG_CHARS])
+        else:
+            args = strict
+    spec = BY_NAME.get(name)
+    if spec is not None and spec.repair is not None:
+        fix = spec.repair(args)
+        if fix.notes:
+            bump(turn, "arg_repairs")
+            log.warning("tool %s: repaired arguments (%s); raw=%r", name, "; ".join(fix.notes),
+                        (raw or json.dumps(lenient))[:RAW_LOG_CHARS])
+            args = fix.args
+        elif fix.problem:
+            log.warning("tool %s: unusable arguments (%s); raw=%r", name, fix.problem, (raw or json.dumps(lenient))[:RAW_LOG_CHARS])
+    return args
 
 
 def _accepts_parallel(model: BaseChatModel) -> bool:

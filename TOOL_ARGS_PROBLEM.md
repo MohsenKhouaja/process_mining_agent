@@ -1,6 +1,27 @@
 # Tool-argument problem: malformed `run_sql` arguments (hand-off for a fix session)
 
-Written 2026-12-19. Nothing in this file has been fixed yet. Model in all "live" evidence: `anthropic/claude-haiku-5.5` via OpenRouter.
+Written 2026-12-19. Model in all "live" evidence: `anthropic/claude-haiku-5.5` via OpenRouter.
+
+**Status (2026-12-19): fixed and checked live.** Re-run on Haiku 5.5, 6 questions x om/p2p/container/bpic19
+(`evals/out/haiku3_*`, $0.038 total): 24/24 PASS, 20 `run_sql` calls, **0 errors** (before: 33 calls, 9 errors).
+Zero strict-JSON failures; one repair, on container. The raw text of that call settles the root cause: the provider
+sent strictly valid JSON `{"query": "...FROM c\" purpose>Break down deviating containers..."}`, so the model ran past
+the end of `query` in its native tool format. The model also emitted `query` before `purpose`, even though the schema
+now lists `purpose` first. That input is fixture `C_xml_tail_noquote`.
+- Instrumented: `graph/nodes.py::_checked_args` parses the streamed text strictly, logs non-strict JSON and every
+  repair with the raw text (WARNING, logger `observe.graph`), and counts them in `data-usage`
+  (`argParseFailures`, `argRepairs`, `argErrors`).
+- Repair: `tools/args.py::repair_run_sql_args` splits a swallowed `purpose` (JSON, `k="v"` and `"k">v` shapes) out of
+  `query` (and the reverse) and strips a stray trailing `"`, only when the shape is unambiguous. All 8 stored inputs
+  (cases A-D) are golden fixtures in `backend/tests/unit/fixtures/bad_run_sql_args.json`. After repair, 7 pass DuckDB
+  EXPLAIN on their dataset; the 8th now fails for a real reason (the model guessed `ocel_activity`).
+- Arguments that can't be repaired get a tool error and are not charged to `MAX_RUN_SQL` or the repeated-failure count;
+  `run_sql` charges its budget only after the structural check passes. `structural_check` rejects an unbalanced quote
+  before it appends `LIMIT`.
+- Schema/prompt: `purpose` comes first and is optional; `query` is described as "the SQL text only"; one line was added
+  to the system prompt.
+- Root cause (confirmed by the live re-run above): not a streaming or JSON problem. The model writes past the end of
+  the `query` value; the provider encodes that correctly as JSON, so only a repair on the parsed value can fix it.
 
 ## One-line summary
 In the full agent loop, the model's `run_sql` tool arguments sometimes arrive corrupted: the JSON tail (`", "purpose": "..." }`) ends up **inside** the `query` string, the `purpose` key is lost, and DuckDB rejects the SQL with a `ParserException`. Each such failure burns one of the 6 `run_sql` calls allowed per question (`MAX_RUN_SQL`).

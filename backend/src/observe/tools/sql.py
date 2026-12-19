@@ -45,7 +45,6 @@ async def run_sql(ctx: ToolContext, query: str, purpose: str = "") -> ToolResult
         e = SqlError(kind="fatal", stage="structure", error_type="RepeatedFailure",
                      message=f"This exact query failed {MAX_SAME_SQL_FAILURES} times; change the approach or explain the limitation.")
         return ToolResult(e.to_tool_message(), _error_artifact(purpose, query, e), is_error=True)
-    turn["run_sql_calls"] += 1
     t0 = time.perf_counter()
 
     def fail(e: SqlError, q: str) -> ToolResult:
@@ -56,8 +55,12 @@ async def run_sql(ctx: ToolContext, query: str, purpose: str = "") -> ToolResult
     ctx.status("validating_sql", "Checking the query…")
     g = structural_check(query)
     if not g.ok:
+        if g.malformed:   # broken argument text: tell the model, but spend neither budget
+            e = SqlError(kind="retryable", stage="structure", error_type="MalformedQuery", message=g.reason)
+            return ToolResult(e.to_tool_message(), _error_artifact(purpose, query, e), is_error=True)
         return fail(SqlError(kind="retryable" if "one statement" in g.reason.lower() or "empty" in g.reason.lower() else "fatal",
                              stage="structure", error_type="StructureCheck", message=g.reason), query)
+    turn["run_sql_calls"] += 1    # only queries that reach DuckDB spend the SQL budget
     sql = g.sql
     sql_client = ctx.rt.sql
     try:
