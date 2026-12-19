@@ -130,5 +130,6 @@ Money: {money}.
 Tables (exact names, query only these; DuckDB SQL): {tables_line(cfg, tax)}.
 Resources: {res['coverage_pct']}% of events name a resource ({res['kind'] or 'none'}); always state this coverage when you talk about who does the work.
 {('Data quality: ' + dq) if dq else ''}
+{('Notes: ' + sanitize(cfg.notes, 1200)) if cfg.notes else ''}
 Source credit: {cfg.attribution}
 The dataset is fixed for this conversation. If the user asks about another dataset, tell them to start a new conversation with it selected."""

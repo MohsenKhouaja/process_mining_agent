@@ -70,7 +70,7 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
-        <p className="mt-8 text-xs text-muted-foreground">Illustrations use recorded output from the simulated Order Management log.</p>
+        <p className="mt-8 text-xs text-muted-foreground">Illustrations use recorded output from the simulated smart-home wholesaler.</p>
       </div>
     </section>
   );
