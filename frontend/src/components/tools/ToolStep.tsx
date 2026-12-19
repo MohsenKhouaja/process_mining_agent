@@ -4,8 +4,8 @@ import { ChevronRight } from "lucide-react";
 import { useCurrentTurn } from "@/components/chat/context";
 import { BlockCard, BlockSkeleton } from "@/components/viz/BlockCard";
 import { DataTable } from "@/components/viz/DataTable";
-import { stepLabel } from "@/lib/steps";
-import { ToolOutput } from "@/lib/wire/schema";
+import { isUnknownKind, pm4pyLabel, stepLabel } from "@/lib/steps";
+import { KNOWN_KINDS, ToolOutput } from "@/lib/wire/schema";
 import type { ToolPart } from "@/lib/wire/reducer";
 import { StepRow, type StepState } from "./StepRow";
 
@@ -40,6 +40,7 @@ export function ToolStep({ toolCallId }: { toolCallId: string }) {
   }
 
   const out = ToolOutput.safeParse(part.output);
+  if (!out.success && isUnknownKind(part.output, KNOWN_KINDS)) return <Line part={part} />; // a newer backend artifact: show the step, not an error
   if (!out.success)
     return (
       <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5">
@@ -81,6 +82,26 @@ export function ToolStep({ toolCallId }: { toolCallId: string }) {
             <p key={i} className="text-xs text-muted-foreground">{w}</p>
           ))}
           {!bad && o.preview && o.preview.length > 0 && <DataTable columns={cols} rows={o.preview} />}
+        </div>
+      </details>
+    );
+  }
+
+  if (o.kind === "pm4py") {
+    const label = pm4pyLabel(o.tool ?? (part.input as { tool?: unknown } | null)?.tool, o.caseType);
+    return (
+      <details className="group rounded-lg border bg-card/50 open:bg-card">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg px-3 py-2 hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
+          <ChevronRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <StepRow tool="pm4py" label={label} state="done" />
+          </div>
+        </summary>
+        <div className="space-y-2 border-t px-3 pb-3 pt-3">
+          <pre tabIndex={0} aria-label="pm4py output" className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-mono text-xs leading-relaxed">
+            {o.text || "(no output)"}
+          </pre>
+          {o.truncated && <p className="text-xs text-muted-foreground">Output shortened.</p>}
         </div>
       </details>
     );

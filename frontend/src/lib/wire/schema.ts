@@ -103,13 +103,18 @@ export const ChartOutput = z.object({ kind: z.literal("chart"), block: ChartBloc
 export const CostOutput = z
   .object({ kind: z.literal("cost"), action: z.string().nullish(), blocks: z.array(ChartBlock), assumptionsChanged: z.boolean().nullish() })
   .passthrough();
+export const Pm4pyOutput = z.object({ kind: z.literal("pm4py"), tool: z.string().nullish(), caseType: z.string().nullish(), text: z.string().nullish(), truncated: z.boolean().nullish() }).passthrough();
 export const TodosOutput = z.object({ kind: z.literal("todos"), count: z.number().nullish() }).passthrough();
 
-export const ToolOutput = z.discriminatedUnion("kind", [SchemaOutput, SqlOutput, AnalysisOutput, ChartOutput, CostOutput, TodosOutput]);
+export const ToolOutput = z.discriminatedUnion("kind", [SchemaOutput, SqlOutput, AnalysisOutput, ChartOutput, CostOutput, Pm4pyOutput, TodosOutput]);
 export type ToolOutput = z.infer<typeof ToolOutput>;
 export type SqlOutput = z.infer<typeof SqlOutput>;
 export type AnalysisOutput = z.infer<typeof AnalysisOutput>;
 export type CostOutput = z.infer<typeof CostOutput>;
+export type Pm4pyOutput = z.infer<typeof Pm4pyOutput>;
+
+/** Artifact kinds this UI knows how to draw. Anything else is shown as a generic step, never an error. */
+export const KNOWN_KINDS: readonly string[] = ToolOutput.options.map((o) => o.shape.kind.value);
 
 /** What /api/datasets returns for the selector and the "About this company" panel. */
 export const Dataset = z.object({

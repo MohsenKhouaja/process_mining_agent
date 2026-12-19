@@ -1,7 +1,7 @@
-import { AlertTriangle, Calculator, Check, Database, FileSearch, LineChart, ListChecks, Loader2, Wrench } from "lucide-react";
+import { AlertTriangle, Calculator, Check, Cog, Database, FileSearch, LineChart, ListChecks, Loader2, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ICON = { get_schema: FileSearch, run_sql: Database, run_analysis: LineChart, render_chart: LineChart, cost_model: Calculator, todo_write: ListChecks } as const;
+const ICON = { get_schema: FileSearch, run_sql: Database, run_analysis: LineChart, render_chart: LineChart, cost_model: Calculator, pm4py: Cog, todo_write: ListChecks } as const;
 
 export type StepState = "running" | "done" | "error";
 

@@ -40,3 +40,4 @@
 - Conformance by token replay on a model discovered from the same log fits ~99.8% of cases, so the prompt forbids headlining it as compliance.
 - `.gitignore` had `datasets/`, which also hid the source package `backend/src/observe/datasets/`; now `/datasets/` (prepared data only).
 - History: `GET /api/threads?ids=` returns summaries for the ids the browser remembers; there is no way to list other people's chats.
+- Frontend `pm4py` step: drawn like the SQL step (collapsed row, label "pm4py · <tool with spaces> · per <case type>", expands to a monospace scroll box with an "Output shortened." note when truncated); a failed call uses the generic tool-error row. A result whose `kind` the UI does not know is shown as a plain step instead of "Unreadable result", so new backend artifacts cannot break a message (`isUnknownKind`, `KNOWN_KINDS` derived from the schema union).

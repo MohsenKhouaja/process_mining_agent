@@ -14,6 +14,19 @@ const pick = (input: unknown, key: string): string | null => {
   return typeof v === "string" ? v : null;
 };
 
+/** "pm4py · discover dfg · per orders": the tool name with underscores as spaces, plus the case type when given. */
+export function pm4pyLabel(tool: unknown, caseType?: unknown): string {
+  const t = typeof tool === "string" && tool.trim() ? tool.trim().replace(/_/g, " ") : "";
+  const c = typeof caseType === "string" && caseType.trim() ? ` · per ${caseType.trim()}` : "";
+  return `pm4py${t ? ` · ${t}` : ""}${c}`;
+}
+
+/** True when a tool result carries a `kind` this UI has no drawing for (a future artifact): shown as a generic step. */
+export function isUnknownKind(output: unknown, known: readonly string[]): boolean {
+  const k = (output as { kind?: unknown } | null | undefined)?.kind;
+  return typeof k === "string" && !known.includes(k);
+}
+
 /** Plain-language label for a tool step, from its (possibly still streaming) input. */
 export function stepLabel(tool: string, input: unknown): string {
   switch (tool) {
@@ -31,6 +44,8 @@ export function stepLabel(tool: string, input: unknown): string {
       const a = pick(input, "action");
       return a === "set" ? "Updated cost assumptions" : a === "get" ? "Cost assumptions" : "Estimated the cost";
     }
+    case "pm4py":
+      return pm4pyLabel(pick(input, "tool"), pick(input, "case_type"));
     case "todo_write":
       return "Updated the plan";
     default:
