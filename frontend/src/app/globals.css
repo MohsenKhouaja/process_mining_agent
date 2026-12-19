@@ -1,0 +1,149 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-code);
+  --font-heading: var(--font-display);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Direction: a calm analyst's workbench. Cool-biased neutrals, one blue accent, data colours from the validated categorical palette. */
+:root {
+  --background: oklch(0.985 0.003 255);
+  --foreground: oklch(0.2 0.02 255);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.02 255);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.02 255);
+  --primary: oklch(0.56 0.18 255);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.96 0.008 255);
+  --secondary-foreground: oklch(0.25 0.02 255);
+  --muted: oklch(0.955 0.006 255);
+  --muted-foreground: oklch(0.5 0.02 255);
+  --accent: oklch(0.95 0.02 255);
+  --accent-foreground: oklch(0.25 0.04 255);
+  --destructive: oklch(0.55 0.21 27);
+  --border: oklch(0.92 0.008 255);
+  --input: oklch(0.9 0.01 255);
+  --ring: oklch(0.56 0.18 255 / 55%);
+  /* categorical slots 1-5 (validated: CVD dE >= 11, contrast relief via direct labels + table view) */
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-grid: oklch(0.93 0.006 255);
+  --good: oklch(0.55 0.14 150);
+  --warn: oklch(0.68 0.15 75);
+  --radius: 0.75rem;
+  --sidebar: oklch(0.97 0.006 255);
+  --sidebar-foreground: oklch(0.2 0.02 255);
+  --sidebar-primary: oklch(0.56 0.18 255);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.95 0.02 255);
+  --sidebar-accent-foreground: oklch(0.25 0.04 255);
+  --sidebar-border: oklch(0.92 0.008 255);
+  --sidebar-ring: oklch(0.56 0.18 255 / 55%);
+}
+
+.dark {
+  --background: oklch(0.17 0.015 255);
+  --foreground: oklch(0.95 0.005 255);
+  --card: oklch(0.21 0.017 255);
+  --card-foreground: oklch(0.95 0.005 255);
+  --popover: oklch(0.23 0.018 255);
+  --popover-foreground: oklch(0.95 0.005 255);
+  --primary: oklch(0.7 0.14 255);
+  --primary-foreground: oklch(0.17 0.015 255);
+  --secondary: oklch(0.26 0.02 255);
+  --secondary-foreground: oklch(0.95 0.005 255);
+  --muted: oklch(0.25 0.018 255);
+  --muted-foreground: oklch(0.72 0.02 255);
+  --accent: oklch(0.28 0.03 255);
+  --accent-foreground: oklch(0.95 0.005 255);
+  --destructive: oklch(0.7 0.18 22);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.7 0.14 255 / 55%);
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-grid: oklch(1 0 0 / 8%);
+  --good: oklch(0.72 0.15 150);
+  --warn: oklch(0.8 0.14 80);
+  --sidebar: oklch(0.21 0.017 255);
+  --sidebar-foreground: oklch(0.95 0.005 255);
+  --sidebar-primary: oklch(0.7 0.14 255);
+  --sidebar-primary-foreground: oklch(0.17 0.015 255);
+  --sidebar-accent: oklch(0.28 0.03 255);
+  --sidebar-accent-foreground: oklch(0.95 0.005 255);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.7 0.14 255 / 55%);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { @apply font-sans; height: 100%; }
+  body { @apply bg-background text-foreground; height: 100%; font-feature-settings: "tnum" 1, "cv11" 1; }
+  h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; letter-spacing: -0.01em; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+.prose-chat { line-height: 1.6; }
+.prose-chat p { margin: 0 0 0.75em; }
+.prose-chat ul, .prose-chat ol { margin: 0 0 0.75em 1.25em; }
+.prose-chat ul { list-style: disc; } .prose-chat ol { list-style: decimal; }
+.prose-chat li { margin: 0.2em 0; }
+.prose-chat strong { font-weight: 650; }
+.prose-chat table { border-collapse: collapse; margin: 0 0 0.75em; font-size: 0.9em; display: block; overflow-x: auto; }
+.prose-chat th, .prose-chat td { border-bottom: 1px solid var(--border); padding: 0.3em 0.8em 0.3em 0; text-align: left; }
+.prose-chat code { font-family: var(--font-code); font-size: 0.88em; background: var(--muted); padding: 0.1em 0.35em; border-radius: 0.3em; }
+.prose-chat h1, .prose-chat h2, .prose-chat h3 { font-size: 1.05em; font-weight: 650; margin: 1em 0 0.4em; }
