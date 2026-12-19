@@ -4,6 +4,7 @@ import { MessagePrimitive, ThreadPrimitive, useAuiState } from "@assistant-ui/re
 import { AlertCircle, Circle, CircleCheck, CircleDot, RotateCw } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Mascot } from "@/components/brand/Mascot";
 import { ToolStep } from "@/components/tools/ToolStep";
 import type { ChatState } from "@/lib/useObserveChat";
 import type { AssistantTurn } from "@/lib/wire/reducer";
@@ -64,24 +65,23 @@ function AssistantMessage() {
   const id = useAuiState((s) => s.message.id);
   const turn = useTurns()[id];
   if (!turn) return null;
-  const empty = turn.parts.length === 0 && !turn.error && !turn.done;
+  const working = !turn.error && !turn.done;
+  const empty = turn.parts.length === 0 && working;
   return (
-    <MessagePrimitive.Root className="space-y-3 py-4" data-role="assistant">
-      <CurrentTurnContext.Provider value={turn}>
-        <Todos turn={turn} />
-        {empty && (
-          <p className="flex items-center gap-2.5 text-sm text-muted-foreground" role="status">
-            <span className="dots" aria-hidden>
-              <span />
-              <span />
-              <span />
-            </span>
-            Thinking
-          </p>
-        )}
-        <MessagePrimitive.Parts components={{ Text: ({ text }) => <Markdown text={text} />, tools: { Fallback: ({ toolCallId }) => <ToolStep toolCallId={toolCallId} /> } }} />
-        <Footer turn={turn} />
-      </CurrentTurnContext.Provider>
+    <MessagePrimitive.Root className="flex gap-3 py-4 sm:gap-4" data-role="assistant">
+      <Mascot state={working ? "thinking" : "idle"} className="mt-0.5 size-7 shrink-0" />
+      <div className="min-w-0 flex-1 space-y-3">
+        <CurrentTurnContext.Provider value={turn}>
+          <Todos turn={turn} />
+          {empty && (
+            <p className="flex h-7 items-center text-sm text-muted-foreground" role="status">
+              Thinking…
+            </p>
+          )}
+          <MessagePrimitive.Parts components={{ Text: ({ text }) => <Markdown text={text} />, tools: { Fallback: ({ toolCallId }) => <ToolStep toolCallId={toolCallId} /> } }} />
+          <Footer turn={turn} />
+        </CurrentTurnContext.Provider>
+      </div>
     </MessagePrimitive.Root>
   );
 }

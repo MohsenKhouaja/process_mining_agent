@@ -83,7 +83,7 @@ def create_app(*, runner: TurnRunner | None = None, data_dir: Path | str | None 
             store.purge()
             yield
 
-    app = FastAPI(title="ContextPath Observe API", lifespan=lifespan)
+    app = FastAPI(title="Observe API", lifespan=lifespan)
     app.state.runner, app.state.health = runner, health
 
     @app.middleware("http")

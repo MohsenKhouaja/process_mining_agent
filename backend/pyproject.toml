@@ -1,7 +1,7 @@
 [project]
 name = "observe"
 version = "0.1.0"
-description = "ContextPath Observe: OCEL chat agent backend"
+description = "Observe: OCEL chat agent backend"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "duckdb==1.5.6",

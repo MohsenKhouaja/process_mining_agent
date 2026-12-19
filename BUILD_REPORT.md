@@ -1,4 +1,4 @@
-# Build report: ContextPath "Observe"
+# Build report: Observe
 
 Built autonomously on branch `build/platform` (2026-12-19). Not merged.
 
@@ -11,7 +11,7 @@ Built autonomously on branch `build/platform` (2026-12-19). Not merged.
 
 ## Live URLs
 
-- App: **https://contextpath-observe.vercel.app** (public)
+- App: **https://processminer-ai.vercel.app** (public)
 - Backend: `http://100.61.205.86:8000` (needs the `x-observe-secret` header; only the Vercel proxy has it)
 - Resources and how to stop or delete them: [DEPLOY.md](DEPLOY.md)
 
@@ -59,7 +59,7 @@ All in [DECISIONS.md](DECISIONS.md), one line each. The ones most worth a look: 
 
 ## What to click first
 
-1. Open https://contextpath-observe.vercel.app and read the Order Management story.
+1. Open https://processminer-ai.vercel.app and read the Order Management story.
 2. Click a starter question, e.g. "Where do orders wait the longest, and what would it cost us?", and watch the steps stream.
 3. Switch the dataset to Procure-to-Pay and ask about duplicate payments.
 4. Toggle dark mode, and try "View as table" on a chart.

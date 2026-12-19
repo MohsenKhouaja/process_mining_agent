@@ -1,5 +1,5 @@
-ContextPath "Observe" demo: third-party data attribution
-=========================================================
+Observe demo: third-party data attribution
+==========================================
 
 All datasets below are licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 They were converted to a DuckDB layout and, for the two BPI logs, sampled deterministically (see scripts/trim_bpi.py).

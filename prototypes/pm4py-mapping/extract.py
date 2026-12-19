@@ -1,9 +1,11 @@
 """Extract automation-relevant pm4py outputs from the Order Management OCEL2 log.
 Flattens on 'orders' for an order-to-cash story. Writes outputs.json."""
 import json, pm4py, pandas as pd, numpy as np
+from pathlib import Path
 
-DB = "/home/asus/Desktop/contextpath/data/order_management.sqlite"
-OUT = "/tmp/claude-1000/s/925761262610/scratchpad/proto-pm4py/outputs.json"
+HERE = Path(__file__).resolve().parent
+DB = str(HERE.parents[1] / "data" / "order_management.sqlite")
+OUT = str(HERE / "outputs.json")
 OTYPE = "items"
 
 ocel = pm4py.read_ocel2_sqlite(DB)
