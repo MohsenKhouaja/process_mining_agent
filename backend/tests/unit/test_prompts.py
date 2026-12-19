@@ -69,3 +69,10 @@ def test_the_effort_guidance_budgets_a_pm4py_step():
 
 def test_system_prompt_keeps_the_sql_text_alone_in_query():
     assert "`query` holds the SQL text and nothing else" in SYSTEM
+
+
+def test_dataset_block_carries_the_datasets_join_notes():
+    cfg = get_dataset("bpic17")
+    block = dataset_block(cfg, Taxonomy.load(cfg.prepared_dir))
+    notes = block.split("Notes:")[1].split("\n")[0]
+    assert "application_case" in notes and "O_Create Offer" in notes and "offer for" in notes   # how offers join applications

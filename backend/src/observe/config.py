@@ -37,6 +37,23 @@ class ResourceConfig(BaseModel):
     null_values: list[str] = []
 
 
+class LinkRule(BaseModel):
+    """Link objects of two types whose events carry the same value of an event attribute (for logs without o2o links)."""
+    source: str
+    target: str
+    attribute: str
+    qualifier: str = ""
+
+
+class ObjectEnrichment(BaseModel):
+    """Repairs for OCEL files whose objects are bare: applied at prepare time, before the canonical tables are built."""
+    rename_object_types: dict[str, str] = Field(default_factory=dict)          # snake_case type -> new name
+    links: list[LinkRule] = []
+    # object type -> {event attribute: column on <type>_current}; latest non-empty value over the object's events
+    attributes_from_events: dict[str, dict[str, str]] = Field(default_factory=dict)
+    null_values: list[str] = []                                                # event attribute values meaning "empty"
+
+
 class MoneyAttr(BaseModel):
     object_type: str
     attribute: str
@@ -55,6 +72,8 @@ class DatasetConfig(BaseModel):
     case_types: CaseTypes
     resource: ResourceConfig | None = None
     money: list[MoneyAttr] = []
+    enrich: ObjectEnrichment = ObjectEnrichment()
+    notes: str = ""                  # dataset-specific guidance for the model (joins, gotchas), shown in its dataset block
     about: dict | None = None        # story, starter questions, etc. for the UI
 
     @property

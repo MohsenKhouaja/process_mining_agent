@@ -10,7 +10,7 @@ function ProductPreview() {
     <figure className="relative">
       <div className="rounded-xl border bg-card shadow-[0_24px_60px_-24px_rgb(0_0_0/0.28)]">
         <div className="flex items-center justify-between gap-3 border-b px-4 py-2.5">
-          <span className="eyebrow text-muted-foreground">Order Management · simulated</span>
+          <span className="eyebrow text-muted-foreground">Smart-home wholesaler · simulated</span>
           <span className="eyebrow rounded-full bg-signal-soft px-2.5 py-1 text-signal-ink">Example output</span>
         </div>
         <div className="space-y-4 p-4 sm:p-5">
@@ -29,7 +29,7 @@ function ProductPreview() {
           </p>
         </div>
       </div>
-      <figcaption className="mt-3 text-xs leading-relaxed text-muted-foreground">Recorded output from the simulated Order Management log. The company and its numbers are fictional.</figcaption>
+      <figcaption className="mt-3 text-xs leading-relaxed text-muted-foreground">Recorded output from the simulated smart-home wholesaler. The company and its numbers are fictional.</figcaption>
     </figure>
   );
 }
