@@ -159,3 +159,23 @@ async def test_a_crashing_runner_becomes_an_error_event_then_finish(tmp_path):
     evs = [json.loads(f) for f in parse_sse(r.text)[:-1]]
     assert [e["type"] for e in evs] == ["start", "error", "finish"] and evs[1]["code"] == "internal"
     assert "kaboom" not in r.text
+
+
+async def test_history_summaries_cover_only_the_ids_asked_for(tmp_path):
+    async with client(make(tmp_path)) as c:
+        a, b, other = await new_thread(c), await new_thread(c, "p2p"), await new_thread(c)
+        await c.post("/api/chat", json={"threadId": a, "datasetId": "om", "message": {"id": "u1", "text": "Where do orders wait the longest? " * 8}})
+        await c.post("/api/chat", json={"threadId": b, "datasetId": "p2p", "message": {"id": "u2", "text": "Duplicate payments?"}})
+        r = await c.get("/api/threads", params={"ids": f"{a},{b},th_missing"})
+    got = {t["threadId"]: t for t in r.json()["threads"]}
+    assert set(got) == {a, b}                                   # unknown ids skipped, the third thread stays private
+    assert other not in got
+    assert got[b]["title"] == "Duplicate payments?" and got[b]["datasetId"] == "p2p"
+    assert got[a]["title"].endswith("…") and len(got[a]["title"]) <= 80
+    assert got[a]["messageCount"] == 2 and got[a]["updatedAt"] >= got[a]["createdAt"]
+
+
+async def test_listing_without_ids_returns_nothing(tmp_path):
+    async with client(make(tmp_path)) as c:
+        await new_thread(c)
+        assert (await c.get("/api/threads")).json() == {"threads": []}

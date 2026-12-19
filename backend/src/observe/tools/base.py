@@ -16,6 +16,7 @@ from observe.taxonomy import Taxonomy
 
 MAX_TOOL_CALLS = 14
 MAX_RUN_SQL = 6
+MAX_PM4PY_CALLS = 8
 MAX_SAME_SQL_FAILURES = 3
 
 
@@ -32,6 +33,7 @@ class DatasetRuntime:
     sql: QueryClient
     analyses: AnalysisEngine
     cost: CostEngine
+    pm4py: Any = None   # HandleManager when the pm4py MCP is wired (None in local/test runtimes)
 
 
 @dataclass

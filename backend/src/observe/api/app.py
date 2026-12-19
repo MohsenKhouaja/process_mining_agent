@@ -111,6 +111,12 @@ def create_app(*, runner: TurnRunner | None = None, data_dir: Path | str | None 
             return err(404, "unknown_dataset", f"unknown dataset {body.datasetId!r}")
         return threads.create(body.datasetId)
 
+    @app.get("/api/threads")
+    async def list_threads(ids: str = ""):
+        """Summaries for the thread ids the browser remembers (there is no way to list other people's conversations)."""
+        wanted = [i for i in ids.split(",") if i.strip()][:50]
+        return {"threads": threads.summaries(wanted)}
+
     @app.get("/api/threads/{thread_id}")
     async def get_thread(thread_id: str):
         t = threads.get(thread_id)

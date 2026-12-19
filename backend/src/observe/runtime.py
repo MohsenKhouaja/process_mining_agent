@@ -19,7 +19,7 @@ def build_mcp_runtime(dataset_id: str, sup: McpSupervisor, handles: HandleManage
     cfg = get_dataset(dataset_id)
     tax = Taxonomy.load(cfg.prepared_dir)
     sql = DuckClient(sup, dataset_id)
-    return DatasetRuntime(cfg, tax, sql, AnalysisEngine(sql, tax, cfg, handles), CostEngine(sql, tax, cfg))
+    return DatasetRuntime(cfg, tax, sql, AnalysisEngine(sql, tax, cfg, handles), CostEngine(sql, tax, cfg), handles)
 
 
 def build_local_runtime(dataset_id: str, prepared_dir: Path | None = None, with_pm4py: object | None = None) -> DatasetRuntime:

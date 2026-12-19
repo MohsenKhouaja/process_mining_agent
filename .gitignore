@@ -8,5 +8,5 @@ POSTHOG_AI_EXPLAINED.md
 INSIGHTS_GRAPH.md
 .env
 .env.local
-datasets/
+/datasets/
 evals/out/

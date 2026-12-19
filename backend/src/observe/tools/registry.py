@@ -13,6 +13,7 @@ from observe.tools.base import ToolContext, ToolResult
 from observe.tools.chart import render_chart
 from observe.tools.cost import CostModelArgs, cost_model
 from observe.tools.schema import get_schema
+from observe.tools.pm4py import Pm4pyArgs, pm4py
 from observe.tools.sql import run_sql
 from observe.tools.todo import TodoWriteArgs, todo_write
 from pydantic import Field
@@ -56,6 +57,11 @@ TOOLS: list[ToolSpec] = [
              "with support n), rework (repeated steps), resources (who carries the load, coverage %, handovers). Prefer this over hand-written SQL "
              "for these questions. Choose object_type = the case notion that matches the question (see get_schema).",
              RunAnalysisArgs, lambda ctx, **kw: run_analysis(ctx, kw["analysis"], kw.get("object_type"), kw.get("params"))),
+    ToolSpec("pm4py", "Call any tool of the pm4py process-mining server (the full list with arguments is in the system prompt): directly-follows "
+             "graph with performance, temporal profile, handover and working-together networks, organisational roles, declare constraints, "
+             "conformance, filters, and the object-centric tools. Discover tools return an id; the matching abstract_* tool reads it back as text. "
+             "Use for what the canned analyses don't cover. Durations are seconds. No diagrams.",
+             Pm4pyArgs, lambda ctx, **kw: pm4py(ctx, kw["tool"], kw.get("args"), kw.get("case_type"))),
     ToolSpec("run_sql", "Run one read-only DuckDB query over the canonical tables for anything the canned analyses don't cover. "
              "Returns a preview and a resultId. It does not draw a chart; call render_chart with the resultId if one helps.",
              RunSqlArgs, lambda ctx, **kw: run_sql(ctx, kw["query"], kw.get("purpose", ""))),
