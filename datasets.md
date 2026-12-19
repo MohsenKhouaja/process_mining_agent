@@ -4,7 +4,7 @@ Six OCEL datasets for the project, with a landing-page-ready story for each. All
 
 **Honesty rules for the landing page:**
 - The simulated logs are **fictional companies** — present them as demo scenarios, not real clients.
-- The BPI logs are **real but anonymized** companies — never attach a real brand name, and don't imply they're your or ContextPath's customers.
+- The BPI logs are **real but anonymized** companies — never attach a real brand name, and don't imply they're your customers.
 - Don't invent company names or numbers that aren't in the data.
 
 ---
@@ -103,7 +103,7 @@ Short version: **there is no public, real-company, *object-centric* O2C/P2P log.
 - **OCEL 1.0 reference collection** ([Zenodo 8260949](https://zenodo.org/records/8260949)) — *does* contain `p2p` and `o2c` logs, but they're described only as **"realistic examples"** (the ocel-standard.org reference logs by A. Berti). Provenance is **not real-company** — treat as simulated. Small (2–3 MB each), OCEL 1.0.
 - **Real + object-centric from SAP** exists only in **research papers** (extracted from an *educational* SAP instance, or from an industry partner's system) — **not publicly downloadable.**
 
-**Why this gap exists — and why it helps your pitch:** real object-centric data is scarce precisely because *extracting* it from scattered systems is the hard part. That extraction is **exactly the "Observe" step ContextPath sells.** So the absence of public real OCEL data isn't a weakness in your project — it's evidence the problem is real.
+**Why this gap exists — and why it helps your pitch:** real object-centric data is scarce precisely because *extracting* it from scattered systems is the hard part. That extraction is **exactly the hard part that process-intelligence tools are built around.** So the absence of public real OCEL data isn't a weakness in your project — it's evidence the problem is real.
 
 ### The strongest real-data option: build object-centric from flat BPI yourself
 Take the **real** BPI 2019 XES and convert it to an object-centric log by declaring object types from its columns (purchase document, item, vendor, invoice). pm4py supports this. You'd get **real data + object structure**, and the conversion itself demonstrates the normalize/Observe step. More work, but it's the most credible and most on-theme option. The ready-made simulated logs stay the easiest path for showing object-centric *depth*.

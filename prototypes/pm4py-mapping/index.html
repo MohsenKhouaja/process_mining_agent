@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pm4py → UI chart mapping (Order-to-Cash prototype)</title>
+  <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prop-types@15.8.1/prop-types.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/recharts@2.12.7/umd/Recharts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.6/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* shadcn-style theme tokens: HSL triplets consumed via hsl(var(--token)) */
+    :root {
+      --background: 0 0% 100%;
+      --foreground: 240 10% 3.9%;
+      --card: 0 0% 100%;
+      --muted: 240 4.8% 95.9%;
+      --muted-foreground: 240 3.8% 46.1%;
+      --border: 240 5.9% 90%;
+      --chart-1: 12 76% 61%;
+      --chart-2: 173 58% 39%;
+      --chart-3: 197 37% 24%;
+      --chart-4: 43 74% 66%;
+      --chart-5: 27 87% 67%;
+    }
+    body { background: hsl(var(--background)); color: hsl(var(--foreground)); }
+    .recharts-cartesian-axis-tick-value { fill: hsl(var(--muted-foreground)); font-size: 11px; }
+    .recharts-legend-item-text { color: hsl(var(--muted-foreground)) !important; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div id="root" class="min-h-screen"></div>
+
+  <script type="text/babel" data-presets="react">
+    const {
+      BarChart, Bar, LineChart, Line, AreaChart, Area,
+      XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell, LabelList
+    } = Recharts;
+
+    // ---- REAL extracted numbers (from outputs.json; flattened on object type "items") ----
+    const DATA = {
+      "meta": {"flattened_object_type":"items","n_events_total":21008,"n_cases":7659,"n_events_flattened":60935,"mean_events_per_case":7.96,"dataset":"order_management.sqlite (OCEL 2.0, order-to-cash)"},
+      "stat_tiles": {"distinct_variants":276,"deviation_pct":84.6,"rework_pct":11.1,"mean_events_per_case":7.96,"n_cases":7659,"top_variant_coverage_pct":15.4},
+      "variants": {"total_distinct":276,"top_variant_coverage_pct":15.45,"happy_path":"place order → confirm order → pick item → create package → send package → package delivered → pay order","top":[
+        {"variant":"place order → confirm order → pick item → create package → send package → package delivered → pay order","count":1183,"pct":15.45},
+        {"variant":"place order → confirm order → pay order → pick item → create package → send package → package delivered","count":602,"pct":7.86},
+        {"variant":"place order → confirm order → pick item → create package → send package → package delivered → payment reminder → pay order","count":596,"pct":7.78},
+        {"variant":"place order → pick item → confirm order → create package → send package → package delivered → pay order","count":585,"pct":7.64},
+        {"variant":"place order → confirm order → pick item → pay order → create package → send package → package delivered","count":566,"pct":7.39},
+        {"variant":"place order → confirm order → item out of stock → reorder item → pay order → pick item → create package → send package → package delivered","count":264,"pct":3.45},
+        {"variant":"place order → pick item → confirm order → create package → send package → package delivered → payment reminder → pay order","count":240,"pct":3.13},
+        {"variant":"place order → pick item → confirm order → pay order → create package → send package → package delivered","count":221,"pct":2.89}
+      ]},
+      "activity_frequencies":[
+        {"activity":"place order","count":7659},{"activity":"pick item","count":7659},{"activity":"confirm order","count":7659},
+        {"activity":"pay order","count":7659},{"activity":"create package","count":7659},{"activity":"send package","count":7659},
+        {"activity":"package delivered","count":7659},{"activity":"payment reminder","count":2214},{"activity":"failed delivery","count":2020},
+        {"activity":"item out of stock","count":1544},{"activity":"reorder item","count":1544}
+      ],
+      "start_end":[
+        {"activity":"place order","role":"start","count":7659},
+        {"activity":"pay order","role":"end","count":4278},
+        {"activity":"package delivered","role":"end","count":3381}
+      ],
+      "throughput":[
+        {"period":"2023-04","cases":255},{"period":"2023-05","cases":782},{"period":"2023-06","cases":721},
+        {"period":"2023-07","cases":711},{"period":"2023-08","cases":713},{"period":"2023-09","cases":673},
+        {"period":"2023-10","cases":716},{"period":"2023-11","cases":687},{"period":"2023-12","cases":675},
+        {"period":"2024-01","cases":655},{"period":"2024-02","cases":599},{"period":"2024-03","cases":472}
+      ],
+      "duration":{"unit":"days","mean":15.87,"p50":11.2,"p75":21.78,"p90":31.96,"p99":63.77,"max":93.55},
+      "duration_hist":[
+        {"bucket":"0-5d","cases":729},{"bucket":"5-10d","cases":2735},{"bucket":"10-15d","cases":1343},{"bucket":"15-20d","cases":611},
+        {"bucket":"20-25d","cases":844},{"bucket":"25-30d","cases":546},{"bucket":"30-40d","cases":316},{"bucket":"40+d","cases":535}
+      ],
+      "duration_quantiles":[
+        {"q":"p50","days":11.2},{"q":"p75","days":21.78},{"q":"p90","days":31.96},{"q":"p99","days":63.77}
+      ],
+      "rework":{"rework_pct":11.07,"top_repeated":[
+        {"activity":"failed delivery","extra":654,"cases":468},
+        {"activity":"payment reminder","extra":501,"cases":404}
+      ]},
+      "deviation":[{"name":"All 7,659 cases","happy":15.45,"deviating":84.55}],
+      "bottlenecks":[
+        {"transition":"confirm order → payment reminder","days":20.0,"n":30},
+        {"transition":"payment reminder → payment reminder","days":20.0,"n":468},
+        {"transition":"reorder item → payment reminder","days":15.04,"n":61},
+        {"transition":"package delivered → payment reminder","days":13.95,"n":1606},
+        {"transition":"reorder item → pick item","days":6.55,"n":872},
+        {"transition":"payment reminder → pay order","days":5.69,"n":1669},
+        {"transition":"pick item → payment reminder","days":5.3,"n":40},
+        {"transition":"payment reminder → pick item","days":5.18,"n":45}
+      ],
+      "employees":[
+        {"employee":"Mahsa Bafrani","events":1906},{"employee":"Marco Pegoraro","events":1895},{"employee":"Benedikt Knopp","events":1853},
+        {"employee":"Leah Tacke g.U.","events":1846},{"employee":"Nina Graves","events":1828},{"employee":"Christopher Schwanen","events":1800},
+        {"employee":"Detlef Wetzeler","events":1766},{"employee":"Christine von Dobbert","events":513},{"employee":"Alessandro Berti","events":471},
+        {"employee":"Eduardo Goulart Rocha","events":470},{"employee":"Wil van der Aalst","events":461},{"employee":"Istvan Koren","events":454}
+      ],
+      "roles":[
+        {"role":"employee","events":10747},{"role":"shipper","events":2567},{"role":"sales person","events":2000},
+        {"role":"packer","events":1128},{"role":"forwarder","events":1128}
+      ]
+    };
+
+    const C = n => `hsl(var(--chart-${n}))`;
+    const AXIS = { stroke: "hsl(var(--border))", tick: { fontSize: 11 } };
+    const tooltipStyle = {
+      backgroundColor: "hsl(var(--background))",
+      border: "1px solid hsl(var(--border))",
+      borderRadius: "8px",
+      fontSize: "12px",
+      color: "hsl(var(--foreground))"
+    };
+    const grid = <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />;
+
+    function Card({ title, children, span }) {
+      return (
+        <div className={"rounded-xl border bg-[hsl(var(--card))] p-5 shadow-sm " + (span || "")}
+             style={{ borderColor: "hsl(var(--border))" }}>
+          <h3 className="text-sm font-semibold mb-0.5">{title}</h3>
+          {children}
+        </div>
+      );
+    }
+    function Caption({ tool, mark, shape }) {
+      return (
+        <div className="mt-3 pt-3 border-t text-[11px] leading-relaxed text-[hsl(var(--muted-foreground))]"
+             style={{ borderColor: "hsl(var(--border))" }}>
+          <div><span className="font-medium text-[hsl(var(--foreground))]">pm4py output:</span> {tool}</div>
+          <div><span className="font-medium text-[hsl(var(--foreground))]">why this mark:</span> {mark}</div>
+          <div><span className="font-medium text-[hsl(var(--foreground))]">data shape:</span> <code>{shape}</code></div>
+        </div>
+      );
+    }
+    function Stat({ label, value, sub }) {
+      return (
+        <div className="rounded-xl border bg-[hsl(var(--card))] p-5 shadow-sm"
+             style={{ borderColor: "hsl(var(--border))" }}>
+          <div className="text-xs font-medium text-[hsl(var(--muted-foreground))]">{label}</div>
+          <div className="mt-1 text-3xl font-bold tracking-tight">{value}</div>
+          {sub && <div className="mt-1 text-[11px] text-[hsl(var(--muted-foreground))]">{sub}</div>}
+        </div>
+      );
+    }
+
+    const VariantTooltip = ({ active, payload }) =>
+      active && payload && payload.length
+        ? <div style={tooltipStyle} className="p-2 max-w-xs">
+            <div className="font-medium mb-1">{payload[0].payload.count} cases ({payload[0].payload.pct}%)</div>
+            <div className="text-[hsl(var(--muted-foreground))]">{payload[0].payload.variant}</div>
+          </div>
+        : null;
+
+    function App() {
+      const d = DATA;
+      const variantData = d.variants.top.map((v, i) => ({ ...v, label: "V" + (i + 1) }));
+      return (
+        <div className="max-w-6xl mx-auto px-6 py-8">
+          <header className="mb-6">
+            <div className="text-xs font-medium text-[hsl(var(--chart-1))] uppercase tracking-wide">
+              Observe · pm4py → UI mapping prototype
+            </div>
+            <h1 className="text-2xl font-bold mt-1">Order-to-Cash process mining dashboard</h1>
+            <p className="text-sm text-[hsl(var(--muted-foreground))] mt-1 max-w-3xl">
+              Real numbers from <code>order_management.sqlite</code> (OCEL 2.0), flattened on object type
+              <span className="font-semibold text-[hsl(var(--foreground))]"> “items”</span> — the end-to-end
+              fulfilment view that exposes all {d.activity_frequencies.length} activities.
+              {" "}{d.meta.n_cases.toLocaleString()} cases · {d.meta.n_events_flattened.toLocaleString()} events.
+              Every chart below maps a specific pm4py output to a whitelisted mark (bar · line · area · stacked bar · table · stat tile).
+            </p>
+          </header>
+
+          {/* ---- STAT TILES ---- */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+            <Stat label="Distinct variants" value={d.stat_tiles.distinct_variants} sub="pm4py variants · unique activity sequences" />
+            <Stat label="% cases off happy path" value={d.stat_tiles.deviation_pct + "%"} sub="conformance / deviation" />
+            <Stat label="% cases with rework" value={d.stat_tiles.rework_pct + "%"} sub="≥1 repeated activity" />
+            <Stat label="Mean events / case" value={d.stat_tiles.mean_events_per_case} sub={d.stat_tiles.n_cases.toLocaleString() + " cases"} />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+            {/* Activity frequencies */}
+            <Card title="Activity frequency">
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={d.activity_frequencies} layout="vertical" margin={{ left: 20, right: 30 }}>
+                  {grid}
+                  <XAxis type="number" {...AXIS} />
+                  <YAxis type="category" dataKey="activity" width={110} {...AXIS} />
+                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "hsl(var(--muted))" }} />
+                  <Bar dataKey="count" name="events" fill={C(1)} radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+              <Caption tool="pm4py.get_event_attribute_values / activity count" mark="Horizontal bar — ranks nominal activities by volume; labels stay readable."
+                       shape="[{ activity, count }]" />
+            </Card>
+
+            {/* Top variants */}
+            <Card title="Top variants (of 276)">
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={variantData} layout="vertical" margin={{ left: 10, right: 40 }}>
+                  {grid}
+                  <XAxis type="number" {...AXIS} />
+                  <YAxis type="category" dataKey="label" width={36} {...AXIS} />
+                  <Tooltip content={<VariantTooltip />} cursor={{ fill: "hsl(var(--muted))" }} />
+                  <Bar dataKey="count" name="cases" fill={C(2)} radius={[0, 4, 4, 0]}>
+                    <LabelList dataKey="pct" position="right" formatter={(v) => v + "%"} style={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+              <Caption tool="pm4py variants_get / get_variants (frequency)" mark="Horizontal bar, top-8 capped — long sequence strings go in the tooltip, not the axis."
+                       shape="[{ variant, count, pct }]" />
+            </Card>
+
+            {/* Throughput over time */}
+            <Card title="Throughput — cases started per month">
+              <ResponsiveContainer width="100%" height={260}>
+                <AreaChart data={d.throughput} margin={{ left: 0, right: 16 }}>
+                  <defs>
+                    <linearGradient id="thru" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={C(1)} stopOpacity={0.4} />
+                      <stop offset="95%" stopColor={C(1)} stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  {grid}
+                  <XAxis dataKey="period" {...AXIS} />
+                  <YAxis {...AXIS} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Area type="monotone" dataKey="cases" name="cases started" stroke={C(1)} strokeWidth={2} fill="url(#thru)" />
+                </AreaChart>
+              </ResponsiveContainer>
+              <Caption tool="Case arrival rate (first event ts, resampled per month)" mark="Area over time — continuous trend, filled band emphasises volume."
+                       shape="[{ period, cases }]" />
+            </Card>
+
+            {/* Duration distribution */}
+            <Card title="Case duration distribution (days)">
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={d.duration_hist} margin={{ left: 0, right: 16 }}>
+                  {grid}
+                  <XAxis dataKey="bucket" {...AXIS} />
+                  <YAxis {...AXIS} />
+                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "hsl(var(--muted))" }} />
+                  <Bar dataKey="cases" name="cases" fill={C(3)} radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+              <Caption tool="Case duration = max(ts) − min(ts) per case → histogram" mark="Vertical bar histogram — shows the shape/skew of a numeric distribution."
+                       shape="[{ bucket, cases }]  (mean 15.9d · max 93.6d)" />
+            </Card>
+
+            {/* Duration quantiles (line) */}
+            <Card title="Case duration quantiles">
+              <ResponsiveContainer width="100%" height={240}>
+                <LineChart data={d.duration_quantiles} margin={{ left: 0, right: 24 }}>
+                  {grid}
+                  <XAxis dataKey="q" {...AXIS} />
+                  <YAxis {...AXIS} unit="d" />
+                  <Tooltip contentStyle={tooltipStyle} formatter={(v) => v + " days"} />
+                  <Line type="monotone" dataKey="days" name="duration (days)" stroke={C(5)} strokeWidth={2} dot={{ r: 4, fill: C(5) }} />
+                </LineChart>
+              </ResponsiveContainer>
+              <Caption tool="pm4py case duration quantiles (p50/p75/p90/p99)" mark="Line — the quantile curve; the steep p90→p99 jump (32→64d) reads instantly."
+                       shape="[{ q, days }]" />
+            </Card>
+
+            {/* Bottlenecks */}
+            <Card title="Bottlenecks — avg waiting time between activities">
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={d.bottlenecks} layout="vertical" margin={{ left: 20, right: 30 }}>
+                  {grid}
+                  <XAxis type="number" {...AXIS} unit="d" />
+                  <YAxis type="category" dataKey="transition" width={170} {...AXIS} />
+                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "hsl(var(--muted))" }}
+                           formatter={(v, k, p) => [v + " days (n=" + p.payload.n + ")", "avg wait"]} />
+                  <Bar dataKey="days" name="avg wait (days)" fill={C(4)} radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+              <Caption tool="Performance DFG — mean sojourn time per directly-follows edge (top 8)" mark="Horizontal bar — ranks edges by waiting time; the DFG graph itself is NOT rendered (whitelist)."
+                       shape="[{ transition, days, n }]" />
+            </Card>
+
+            {/* Rework */}
+            <Card title="Rework — top repeated activities">
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart data={d.rework.top_repeated} margin={{ left: 0, right: 16 }}>
+                  {grid}
+                  <XAxis dataKey="activity" {...AXIS} />
+                  <YAxis {...AXIS} />
+                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "hsl(var(--muted))" }} />
+                  <Legend />
+                  <Bar dataKey="extra" name="extra occurrences" fill={C(1)} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="cases" name="cases affected" fill={C(2)} radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+              <Caption tool="Rework / self-loops — repeated activity count per case" mark="Grouped bar (2 series) — compares repeat volume vs case reach side by side."
+                       shape="[{ activity, extra, cases }]  (11.1% of cases rework)" />
+            </Card>
+
+            {/* Deviation stacked bar */}
+            <Card title="Conformance — happy path vs deviating">
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart data={d.deviation} layout="vertical" margin={{ left: 10, right: 16 }} stackOffset="expand">
+                  {grid}
+                  <XAxis type="number" {...AXIS} tickFormatter={(v) => Math.round(v * 100) + "%"} />
+                  <YAxis type="category" dataKey="name" width={90} {...AXIS} />
+                  <Tooltip contentStyle={tooltipStyle} formatter={(v) => v + "%"} cursor={{ fill: "hsl(var(--muted))" }} />
+                  <Legend />
+                  <Bar dataKey="happy" stackId="a" name="happy path (15.4%)" fill={C(2)} radius={[4, 0, 0, 4]} />
+                  <Bar dataKey="deviating" stackId="a" name="deviating (84.6%)" fill={C(1)} radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+              <Caption tool="Conformance / fitness vs most-common variant (happy path)" mark="Single 100% stacked bar — shows a part-to-whole split without a pie."
+                       shape="[{ name, happy, deviating }]" />
+            </Card>
+
+            {/* Resources: employees */}
+            <Card title="Workload — events per employee (top 12)" span="lg:col-span-2">
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={d.employees} layout="vertical" margin={{ left: 20, right: 30 }}>
+                  {grid}
+                  <XAxis type="number" {...AXIS} />
+                  <YAxis type="category" dataKey="employee" width={150} {...AXIS} />
+                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "hsl(var(--muted))" }} />
+                  <Bar dataKey="events" name="events touched" fill={C(3)} radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+              <Caption tool="Resource / 'who' cut — distinct events per employee (OCEL event-object relations)" mark="Horizontal bar — ranks resources by load; clear split between 7 core pickers (~1.8k) and the long tail."
+                       shape="[{ employee, events }]" />
+            </Card>
+
+            {/* Start / End table */}
+            <Card title="Start & end activities">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-[hsl(var(--muted-foreground))] border-b" style={{ borderColor: "hsl(var(--border))" }}>
+                    <th className="py-2 font-medium">Activity</th>
+                    <th className="py-2 font-medium">Position</th>
+                    <th className="py-2 font-medium text-right">Cases</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.start_end.map((r, i) => (
+                    <tr key={i} className="border-b last:border-0" style={{ borderColor: "hsl(var(--border))" }}>
+                      <td className="py-2">{r.activity}</td>
+                      <td className="py-2">
+                        <span className="rounded px-1.5 py-0.5 text-[11px] font-medium"
+                              style={{ background: "hsl(var(--muted))",
+                                       color: r.role === "start" ? C(2) : C(1) }}>
+                          {r.role}
+                        </span>
+                      </td>
+                      <td className="py-2 text-right tabular-nums">{r.count.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <Caption tool="pm4py get_start_activities / get_end_activities" mark="Plain table — very low cardinality (1 start, 2 ends); a chart would be overkill."
+                       shape="[{ activity, role, count }]" />
+            </Card>
+
+            {/* Roles */}
+            <Card title="Events by resource role (qualifier)">
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart data={d.roles} margin={{ left: 0, right: 16 }}>
+                  {grid}
+                  <XAxis dataKey="role" {...AXIS} />
+                  <YAxis {...AXIS} />
+                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "hsl(var(--muted))" }} />
+                  <Bar dataKey="events" name="events" radius={[4, 4, 0, 0]}>
+                    {d.roles.map((_, i) => <Cell key={i} fill={C((i % 5) + 1)} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+              <Caption tool="Handover / role cut — event-object relation qualifiers" mark="Bar — compares a handful of role categories by event volume."
+                       shape="[{ role, events }]" />
+            </Card>
+
+          </div>
+
+          <footer className="mt-8 text-[11px] text-[hsl(var(--muted-foreground))]">
+            Marks used (whitelist only): stat tile · horizontal bar · vertical bar · grouped bar · stacked bar · line · area · table.
+            No pie charts, no Petri-net / BPMN / DFG process graphs. Colors from CSS variables <code>--chart-1…5</code> via <code>hsl(var(--chart-N))</code>.
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>

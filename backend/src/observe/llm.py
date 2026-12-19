@@ -70,5 +70,5 @@ def get_model(role: str = "main") -> BaseChatModel:
         model=p.slug, base_url=os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
         api_key=os.environ["OPENROUTER_API_KEY"], streaming=True, temperature=0.2, stream_usage=True,
         max_retries=2, timeout=90, extra_body=extra,
-        default_headers={"X-Title": "ContextPath Observe demo"},
+        default_headers={"X-Title": "Observe demo"},
     )

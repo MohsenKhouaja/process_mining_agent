@@ -294,7 +294,7 @@ The kickoff says switching "reloads the active log … so the agent never mixes 
 
 ### S10 — Abuse: a public chat endpoint spends your money
 
-A static frontend can't hide a secret, and the backend URL is visible in DevTools. Any visitor or crawler can loop the endpoint until the OpenRouter balance is zero. Then the demo is dead when ContextPath clicks the link. **Fix, layered:**
+A static frontend can't hide a secret, and the backend URL is visible in DevTools. Any visitor or crawler can loop the endpoint until the OpenRouter balance is zero. Then the demo is dead when the person you sent it to clicks the link. **Fix, layered:**
 
 1. An **OpenRouter per-key credit limit** (hard).
 2. A **demo access code** typed once and kept in localStorage, sent as `X-Demo-Key`. It is rotatable through SSM.
