@@ -100,7 +100,7 @@ bpic19:
       - "Which steps repeat the most, and who does them?"
       - "How often do invoices arrive before the goods?"
   source: data/raw/bpic19/bpic19_trim.json
-  attribution: "van Dongen (BPI Challenge 2019); OCEL 2.0 conversion by Khayatbashi & Jalali, Zenodo 22663565. CC BY 4.0. Real, anonymised data."
+  attribution: "Real, anonymised data: van Dongen, BPI Challenge 2019, converted by Khayatbashi & Jalali (Zenodo 22663565). CC BY 4.0."
   unit_label: "per purchase-order line item"
   case_types:
     default: po_item
@@ -120,7 +120,7 @@ bpic17:
       - "Which steps are repeated the most?"
       - "Where do applications wait for the customer, and where for the bank?"
   source: data/raw/bpic17/bpic17_trim.json
-  attribution: "van Dongen (BPI Challenge 2017); OCEL 2.0 conversion by Khayatbashi & Jalali, Zenodo 22663565. CC BY 4.0. Real, anonymised data."
+  attribution: "Real, anonymised data: van Dongen, BPI Challenge 2017, converted by Khayatbashi & Jalali (Zenodo 22663565). CC BY 4.0."
   unit_label: "per loan application"
   case_types:
     default: application
