@@ -34,8 +34,9 @@ class DuckClient:
         if r.is_error or not (r.structured and r.structured.get("success")):
             raise SqlFailure(parse_mcp_error(r.text, stage))
         d = r.structured
+        types = d.get("columnTypes", [])
         return QueryResult(
-            columns=d["columns"], column_types=d.get("columnTypes", []), rows=d["rows"],
+            columns=d["columns"], column_types=types, rows=_coerce(d["rows"], types),
             truncated=bool(d.get("truncated")), warning=d.get("warning"),
         )
 
@@ -52,3 +53,18 @@ class DuckClient:
             return int(r.rows[0][0])
         except SqlFailure:
             return None
+
+
+def _coerce(rows: list[list[Any]], types: list[str]) -> list[list[Any]]:
+    """The MCP serialises DECIMAL as strings; give charts and the cost tool real numbers."""
+    dec = [i for i, t in enumerate(types) if t.upper().startswith("DECIMAL")]
+    if not dec:
+        return rows
+    for r in rows:
+        for i in dec:
+            if isinstance(r[i], str):
+                try:
+                    r[i] = float(r[i])
+                except ValueError:
+                    pass
+    return rows
