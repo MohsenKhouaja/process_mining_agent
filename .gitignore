@@ -9,3 +9,4 @@ INSIGHTS_GRAPH.md
 .env
 .env.local
 datasets/
+evals/out/

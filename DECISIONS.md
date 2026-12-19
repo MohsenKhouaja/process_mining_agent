@@ -16,3 +16,5 @@
 - UI message parts are stored in our own sqlite as `{type:"tool", toolCallId, toolName, input, output|errorText, state}`.
 - MotherDuck servers start lazily per dataset (memory on a 2 GB instance); pm4py + first dataset start eagerly.
 - Fixture resultIds are deterministic and normalised so contract fixtures regenerate byte-identically.
+- Served datasets: all six; MotherDuck is lazy (~130 MB each) plus pm4py (~270 MB); instance gets a 2 GB swapfile as a safety net.
+- Evals are mechanical only in the smoke pass (regex + tool-trace + Q6 money upper bound); the LLM judge is left out.

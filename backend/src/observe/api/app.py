@@ -99,7 +99,7 @@ def create_app(*, runner: TurnRunner | None = None, data_dir: Path | str | None 
     async def healthz():
         h = getattr(app.state, "health", None)
         mcp = await h() if h else {}
-        return {"ok": all(v == "up" for v in mcp.values()), "mcp": mcp}
+        return {"ok": all(v in ("up", "idle") for v in mcp.values()), "mcp": mcp}
 
     @app.get("/api/datasets")
     async def datasets():

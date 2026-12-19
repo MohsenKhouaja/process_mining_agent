@@ -1,0 +1,100 @@
+"""Live smoke eval: ask the six questions of one dataset through the real HTTP API, check mechanically.
+
+    python evals/run.py --dataset om --budget 1.00
+
+Spawns uvicorn itself unless OBSERVE_URL is set. Costs real money (reads OPENROUTER_* from .env). Never prints the key.
+"""
+from __future__ import annotations
+
+import argparse, json, os, re, socket, subprocess, sys, time
+from pathlib import Path
+
+import httpx, yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = Path(__file__).resolve().parent / "out"
+
+
+def money_values(text: str) -> list[float]:
+    vals = []
+    for m in re.finditer(r"[$€]\s?([\d][\d,]*(?:\.\d+)?)\s?(k|K|m|M|million|thousand)?", text):
+        v = float(m.group(1).replace(",", ""))
+        mult = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6}.get((m.group(2) or "").lower(), 1)
+        vals.append(v * mult)
+    return vals
+
+
+def parse_sse(text: str) -> list[dict]:
+    out = []
+    for block in text.split("\n\n"):
+        for line in block.splitlines():
+            if line.startswith("data: ") and line != "data: [DONE]":
+                out.append(json.loads(line[6:]))
+    return out
+
+
+def check(q: dict, dataset: str, events: list[dict]) -> tuple[list[str], dict]:
+    text = "".join(e.get("delta", "") for e in events if e["type"] == "text-delta")
+    tools = [e["toolName"] for e in events if e["type"] == "tool-input-available"]
+    usage = next((e["data"] for e in events if e["type"] == "data-usage"), {})
+    errs = [e for e in events if e["type"] == "error"]
+    fails: list[str] = []
+    if errs: fails.append(f"stream error: {errs[0].get('code')}")
+    if not text.strip(): fails.append("empty answer")
+    if q.get("tools_any") and not set(q["tools_any"]) & set(tools): fails.append(f"none of {q['tools_any']} called (got {tools})")
+    for pats in ([q["text_any"]] if q.get("text_any") else []) + ([q["expect"][dataset]] if q.get("expect", {}).get(dataset) else []):
+        if not any(re.search(p, text, re.I) for p in pats): fails.append(f"no match for any of {pats}")
+    ub = (q.get("money_upper_bound") or {}).get(dataset)
+    if ub:
+        over = [v for v in money_values(text) if v > ub]
+        if over: fails.append(f"money figure above upper bound {ub:,.0f}: {over}")
+    if usage.get("limitHit"): fails.append(f"tool cap hit: {usage['limitHit']}")
+    return fails, {"text": text, "tools": tools, "usage": usage}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dataset", default="om")
+    ap.add_argument("--budget", type=float, default=1.0, help="stop asking once this many USD are spent")
+    a = ap.parse_args()
+    qs = yaml.safe_load((Path(__file__).parent / "questions.yaml").read_text())["questions"]
+    secret = os.environ.get("OBSERVE_SHARED_SECRET", "eval-secret")
+    OUT.mkdir(exist_ok=True)
+    proc = None
+    url = os.environ.get("OBSERVE_URL")
+    if not url:
+        s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+        env = {**os.environ, "OBSERVE_SHARED_SECRET": secret, "OBSERVE_STATE_DIR": str(OUT / "state")}
+        proc = subprocess.Popen([str(ROOT / "backend/.venv/bin/uvicorn"), "observe.api.main:app", "--port", str(port), "--workers", "1"],
+                                cwd=ROOT / "backend", env=env, stdout=open(OUT / "server.log", "w"), stderr=subprocess.STDOUT)
+        url = f"http://127.0.0.1:{port}"
+    OUT.mkdir(exist_ok=True)
+    h = {"x-observe-secret": secret}
+    spent, rows = 0.0, []
+    try:
+        with httpx.Client(base_url=url, headers=h, timeout=300) as c:
+            for _ in range(90):
+                try:
+                    if c.get("/api/healthz").json().get("ok"): break
+                except httpx.HTTPError: pass
+                time.sleep(1)
+            for q in qs:
+                if spent >= a.budget:
+                    rows.append({"id": q["id"], "status": "SKIPPED (budget)"}); continue
+                tid = c.post("/api/threads", json={"datasetId": a.dataset}).json()["threadId"]  # fresh thread per question
+                r = c.post("/api/chat", json={"threadId": tid, "datasetId": a.dataset, "message": {"text": q["text"]}})
+                events = parse_sse(r.text)
+                fails, info = check(q, a.dataset, events)
+                spent += info["usage"].get("costUsd", 0.0)
+                rows.append({"id": q["id"], "status": "PASS" if not fails else "FAIL", "fails": fails, "tools": info["tools"],
+                             "usage": info["usage"], "answer": info["text"]})
+                print(f"{q['id']:<18} {rows[-1]['status']}  ${info['usage'].get('costUsd', 0):.4f}  {fails}", flush=True)
+    finally:
+        if proc: proc.terminate()
+    (OUT / f"smoke_{a.dataset}.json").write_text(json.dumps({"dataset": a.dataset, "spent_usd": spent, "results": rows}, indent=2))
+    print(f"total spent ${spent:.4f}; wrote evals/out/smoke_{a.dataset}.json")
+    return 0 if all(r["status"] != "FAIL" for r in rows) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
