@@ -99,3 +99,11 @@ def parse_mcp_error(text: str, stage: Stage) -> SqlError:
         kind=kind, stage=stage, error_type=err_type or "Unknown", message=message,
         line=line, fragment=fragment, hint=_gotcha(err_type, msg),
     )
+
+
+class SqlFailure(Exception):
+    """Raised by the query client; carries the typed `SqlError`."""
+
+    def __init__(self, error: SqlError):
+        super().__init__(error.message)
+        self.error = error
