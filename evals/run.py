@@ -78,12 +78,47 @@ def pm4py_trace(events: list[dict]) -> dict:
     return {"direct": direct, "analysis_engines": engines}
 
 
+def load_questions(kind: str, dataset: str) -> list[dict]:
+    """The 6 checked eval questions, or a dataset's 4 UI starter questions (asked for review only, no checks)."""
+    if kind == "starters":
+        reg = yaml.safe_load((ROOT / "backend" / "datasets.yaml").read_text())
+        texts = ((reg.get(dataset) or {}).get("about") or {}).get("starterQuestions") or []
+        return [{"id": f"s{i}", "text": t} for i, t in enumerate(texts, 1)]
+    return yaml.safe_load((Path(__file__).parent / "questions.yaml").read_text())["questions"]
+
+
+def _trim(x, n: int = 4000):
+    """Cap long strings anywhere in a tool payload so a saved trace stays readable."""
+    if isinstance(x, str):
+        return x[:n]
+    if isinstance(x, list):
+        return [_trim(v, n) for v in x[:50]]
+    if isinstance(x, dict):
+        return {k: _trim(v, n) for k, v in x.items()}
+    return x
+
+
+def steps(events: list[dict]) -> list[dict]:
+    """Every tool call in order, with its input and its output (or error)."""
+    out, by_id = [], {}
+    for e in events:
+        if e["type"] == "tool-input-available":
+            by_id[e["toolCallId"]] = {"tool": e["toolName"], "input": e.get("input"), "output": None, "error": ""}
+            out.append(by_id[e["toolCallId"]])
+        elif e["type"] == "tool-output-available" and e["toolCallId"] in by_id:
+            by_id[e["toolCallId"]]["output"] = _trim(e.get("output"))
+        elif e["type"] == "tool-output-error" and e["toolCallId"] in by_id:
+            by_id[e["toolCallId"]]["error"] = e.get("errorText", "")[:1000]
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="om")
     ap.add_argument("--budget", type=float, default=1.0, help="stop asking once this many USD are spent")
+    ap.add_argument("--set", default="evals", choices=["evals", "starters"], help="the 6 checked questions or the dataset's starter questions")
     a = ap.parse_args()
-    qs = yaml.safe_load((Path(__file__).parent / "questions.yaml").read_text())["questions"]
+    qs = load_questions(a.set, a.dataset)
     secret = os.environ.get("OBSERVE_SHARED_SECRET", "eval-secret")
     OUT.mkdir(exist_ok=True)
     proc = None
@@ -112,13 +147,15 @@ def main() -> int:
                 events = parse_sse(r.text)
                 fails, info = check(q, a.dataset, events)
                 spent += info["usage"].get("costUsd", 0.0)
-                rows.append({"id": q["id"], "status": "PASS" if not fails else "FAIL", "fails": fails, "tools": info["tools"],
-                             "usage": info["usage"], "pm4py": info["pm4py"], "answer": info["text"]})
+                rows.append({"id": q["id"], "question": q["text"], "status": "PASS" if not fails else "FAIL", "fails": fails,
+                             "tools": info["tools"], "usage": info["usage"], "pm4py": info["pm4py"], "steps": steps(events),
+                             "answer": info["text"]})
                 print(f"{q['id']:<18} {rows[-1]['status']}  ${info['usage'].get('costUsd', 0):.4f}  {fails}", flush=True)
     finally:
         if proc: proc.terminate()
-    (OUT / f"smoke_{a.dataset}.json").write_text(json.dumps({"dataset": a.dataset, "spent_usd": spent, "results": rows}, indent=2))
-    print(f"total spent ${spent:.4f}; wrote evals/out/smoke_{a.dataset}.json")
+    name = f"smoke_{a.dataset}.json" if a.set == "evals" else f"smoke_{a.dataset}_{a.set}.json"
+    (OUT / name).write_text(json.dumps({"dataset": a.dataset, "set": a.set, "spent_usd": spent, "results": rows}, indent=2))
+    print(f"total spent ${spent:.4f}; wrote evals/out/{name}")
     return 0 if all(r["status"] != "FAIL" for r in rows) else 1
 
 
