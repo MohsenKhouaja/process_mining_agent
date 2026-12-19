@@ -26,7 +26,12 @@ profile); the key was pushed to `/opt/observe/backend.env` (mode 600) over SSH f
   The secret therefore crosses the internet unencrypted between Vercel and EC2. Fine for a private demo; put a TLS terminator
   (Caddy + a domain) in front before sharing widely.
 
-Redeploy after a code change:
+The OCEL source files (the pm4py object-centric tools load them) live on the instance in `/opt/observe/ocel-src/data/...`,
+mounted read-only at `/srv/ocel` with `OBSERVE_DATA_ROOT=/srv/ocel` in `backend.env`. Ship them once with
+`rsync -az -R data/order_management.sqlite data/ocel2-p2p.sqlite data/raw/om2023/order-management.sqlite data/raw/container/logistics.sqlite data/raw/bpic19/bpic19_trim.json data/raw/bpic17/bpic17_trim.json ec2-user@100.61.205.86:/opt/observe/ocel-src/`.
+Loading the largest one (bpic19) peaked at about 1 GB of the 2 GB RAM; the swapfile covers spikes.
+
+Redeploy after a code change (add `-v /opt/observe/ocel-src:/srv/ocel:ro` to `docker run`; also `rsync datasets/` when a dataset changes):
 
 ```bash
 rsync -az -e "ssh -i ~/.ssh/observe-ec2.pem" --exclude .venv --exclude state --exclude tests backend/ ec2-user@100.61.205.86:/opt/observe/backend/

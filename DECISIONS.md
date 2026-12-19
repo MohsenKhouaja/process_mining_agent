@@ -32,3 +32,11 @@
 - `/app?dataset=<id>` deep link from the landing page: read once on boot, then removed from the URL; it wins over a saved conversation unless it names the same dataset (`lib/boot.ts`).
 - Conversation history: the browser stores only ids (`observe-history`, newest first, max 50, old `observe-thread` key migrated); titles and times come from `GET /api/threads?ids=`, whose 404/405/network failure is treated as "no summaries", never an error. Ids the server no longer knows are dropped from the list (never the open one, and only when the list call returned something).
 - History UI: sidebar from `lg`, native `<dialog>` drawer below (focus trap and Escape for free). "Remove from this device" is local only and says so in its tooltip and a help line. The active pointer stays separate from the list so "New conversation" then reload still opens blank, as before.
+
+- pm4py MCP tools handed to the model (user decision, 2026-12-19): one generic `pm4py(tool, args, case_type)` tool over the pinned server's 67 tools; 18 are denied
+  (9 visualize_* = no process diagrams, file writers/readers, load_* because we load logs, ping, get_cycle_time which returns 0.0 on our logs); the rest (49) are listed in the
+  system prompt from a snapshot (`backend/src/observe/mcp/pm4py_tools.json`, refresh with `python -m observe.mcp.pm4py_catalog --refresh`). log_id/ocel_id are injected from `case_type`
+  and the dataset's OCEL file; resource tools get a `flat_<ct>_res.parquet` where a missing resource is "(unassigned)" (pm4py crashed on nulls). 8 pm4py calls per question.
+- Conformance by token replay on a model discovered from the same log fits ~99.8% of cases, so the prompt forbids headlining it as compliance.
+- `.gitignore` had `datasets/`, which also hid the source package `backend/src/observe/datasets/`; now `/datasets/` (prepared data only).
+- History: `GET /api/threads?ids=` returns summaries for the ids the browser remembers; there is no way to list other people's chats.
