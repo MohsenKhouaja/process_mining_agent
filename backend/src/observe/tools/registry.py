@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from observe.charts.spec import ChartSpec
 from observe.tools.analysis import RunAnalysisArgs, run_analysis
+from observe.tools.args import ArgFix, repair_run_sql_args
 from observe.tools.base import ToolContext, ToolResult
 from observe.tools.chart import render_chart
 from observe.tools.cost import CostModelArgs, cost_model
@@ -24,8 +25,10 @@ class GetSchemaArgs(BaseModel):
 
 
 class RunSqlArgs(BaseModel):
-    query: str = Field(description="One DuckDB SELECT/WITH query against the canonical tables (see get_schema).")
-    purpose: str = Field(max_length=120, description="One line: what this query answers (shown to the user).")
+    # purpose first: if a value ever swallows what follows it, nothing important follows the SQL
+    purpose: str = Field("", max_length=120, description="Optional. A few words: what this query answers (shown to the user).")
+    query: str = Field(description="The SQL text only: one DuckDB SELECT/WITH query against the canonical tables (see get_schema). "
+                                   "No JSON, no other arguments and no surrounding quotes inside it.")
 
 
 @dataclass
@@ -34,6 +37,7 @@ class ToolSpec:
     description: str
     args_model: type[BaseModel]
     fn: Callable[..., Awaitable[ToolResult]]
+    repair: Callable[[Any], ArgFix] | None = None     # bounded fix-up of malformed model arguments
 
     def openai_schema(self) -> dict[str, Any]:
         schema = self.args_model.model_json_schema()
@@ -66,7 +70,7 @@ TOOLS: list[ToolSpec] = [
              Pm4pyArgs, lambda ctx, **kw: pm4py(ctx, kw["tool"], kw.get("args"), kw.get("case_type"))),
     ToolSpec("run_sql", "Run one read-only DuckDB query over the canonical tables for anything the canned analyses don't cover. "
              "Returns a preview and a resultId. It does not draw a chart; call render_chart with the resultId if one helps.",
-             RunSqlArgs, lambda ctx, **kw: run_sql(ctx, kw["query"], kw.get("purpose", ""))),
+             RunSqlArgs, lambda ctx, **kw: run_sql(ctx, kw["query"], kw.get("purpose", "")), repair_run_sql_args),
     ToolSpec("render_chart", "Draw a chart or table from a stored result (resultId from run_sql or run_analysis). You supply presentation only "
              "(type, title, xKey, series / tiles / columns); rows come from the stored result. Types: stat, bar, hbar, grouped-bar, stacked-bar, "
              "area, line, histogram, table.", ChartSpec, lambda ctx, **kw: render_chart(ctx, **kw)),

@@ -28,6 +28,7 @@ class Guard:
     identifiers: list[str] = field(default_factory=list)
     base_sql: str = ""          # the query without an injected LIMIT
     injected_limit: bool = False
+    malformed: bool = False     # the text is broken (unbalanced quote), not a wrong query: don't charge the budget
 
 
 def _mask(sql: str) -> str:
@@ -59,6 +60,35 @@ def _mask(sql: str) -> str:
     return "".join(out)
 
 
+def open_quote(sql: str) -> str | None:
+    """The quote character the query ends inside (an unterminated '...' literal or "..." identifier), else None.
+    Comments are skipped; doubled quotes inside a literal or identifier are escapes."""
+    i, n = 0, len(sql)
+    while i < n:
+        c = sql[i]
+        if c == "'" or c == '"':
+            j = i + 1
+            while j < n:
+                if sql[j] == c:
+                    if j + 1 < n and sql[j + 1] == c:
+                        j += 2
+                        continue
+                    break
+                j += 1
+            if j >= n:
+                return c
+            i = j + 1
+        elif sql.startswith("--", i):
+            j = sql.find("\n", i)
+            i = n if j < 0 else j
+        elif sql.startswith("/*", i):
+            j = sql.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        else:
+            i += 1
+    return None
+
+
 def _strip_trailing_semicolon(sql: str) -> str:
     s = sql.rstrip()
     while s.endswith(";"):
@@ -85,6 +115,11 @@ def structural_check(query: str) -> Guard:
     masked = _mask(raw).strip()
     if not masked.strip(" ;\n\t"):
         return Guard(False, reason="Empty query.")
+    q = open_quote(raw)
+    if q:
+        kind = "double quote (\")" if q == '"' else "single quote (')"
+        return Guard(False, malformed=True, reason=f"Unbalanced {kind}: a quoted literal or identifier is never closed. "
+                                   "Check the end of the query for a stray quote.")
     body_masked = _strip_trailing_semicolon(masked)
     if ";" in body_masked:
         return Guard(False, reason="Send exactly one statement (one query per run_sql call).")

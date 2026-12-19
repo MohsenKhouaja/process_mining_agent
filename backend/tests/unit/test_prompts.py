@@ -65,3 +65,7 @@ def test_the_effort_guidance_budgets_a_pm4py_step():
     s = SYSTEM.lower()
     assert "usually 1-4 tool calls" not in s
     assert "a pm4py step" in s
+
+
+def test_system_prompt_keeps_the_sql_text_alone_in_query():
+    assert "`query` holds the SQL text and nothing else" in SYSTEM

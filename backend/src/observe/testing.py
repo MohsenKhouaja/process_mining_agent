@@ -26,6 +26,14 @@ def call(name: str, args: dict[str, Any], cid: str, text: str = "", usage: tuple
                      usage_metadata=_usage(usage))
 
 
+def raw_call(name: str, raw_args: str, cid: str, usage: tuple[int, int] = (1500, 60)) -> AIMessage:
+    """A tool call whose streamed argument text is exactly `raw_args` (may be invalid JSON, as providers sometimes send)."""
+    from langchain_core.utils.json import parse_partial_json
+
+    return AIMessage(content="", tool_calls=[{"name": name, "args": parse_partial_json(raw_args) or {}, "id": cid, "type": "tool_call"}],
+                     additional_kwargs={"raw_args": raw_args}, usage_metadata=_usage(usage))
+
+
 class ScriptedChatModel:
     """Returns the scripted steps in order; with `repeat_last` the last step repeats forever."""
 
@@ -61,7 +69,7 @@ class _Bound:
         for piece in re.findall(r"\S+\s*", m.content if isinstance(m.content, str) else ""):
             yield AIMessageChunk(content=piece)
         for idx, tc in enumerate(m.tool_calls):
-            raw = json.dumps(tc["args"])
+            raw = m.additional_kwargs.get("raw_args") if idx == 0 and "raw_args" in m.additional_kwargs else json.dumps(tc["args"])
             half = len(raw) // 2
             yield AIMessageChunk(content="", tool_call_chunks=[{"name": tc["name"], "args": raw[:half], "id": tc["id"], "index": idx}])
             yield AIMessageChunk(content="", tool_call_chunks=[{"name": None, "args": raw[half:], "id": None, "index": idx}])
