@@ -1,0 +1,88 @@
+# Dataset registry. Paths are relative to the repo root (or OBSERVE_DATA_ROOT).
+# Type and attribute names below are the *canonical* (snake_case) names produced by the prepare step.
+om:
+  title: "Order Management (simulated order-to-cash)"
+  short: "Order Management"
+  description: "A simulated products company: it takes orders, bills them, then picks, packs and ships."
+  source: data/order_management.sqlite
+  attribution: "Knopp & van der Aalst, RWTH Aachen. Zenodo 18376622 (v4). CC BY 4.0. Simulated data."
+  unit_label: "per item (one order = several items)"
+  case_types:
+    default: items
+    build: [items, orders, packages]
+    families: {fulfilment: items, rework: items, payment: orders, money: orders, delivery: packages}
+  resource: {kind: object, object_types: [employees], qualifier_priority: [shipper, packer, "sales person", employee, forwarder]}
+  money:
+    - {object_type: orders, attribute: price, grain: "one per order"}
+    - {object_type: items, attribute: price, grain: "one per item"}
+om2023:
+  title: "Order Management, 2023 edition (simulated order-to-cash)"
+  short: "Order Management (2023)"
+  description: "The original 2023 release of the same simulated products company."
+  source: data/raw/om2023/order-management.sqlite
+  attribution: "Knopp & van der Aalst, RWTH Aachen. Zenodo 8428112. CC BY 4.0. Simulated data."
+  unit_label: "per item (one order = several items)"
+  case_types:
+    default: items
+    build: [items, orders, packages]
+    families: {fulfilment: items, rework: items, payment: orders, money: orders, delivery: packages}
+  resource: {kind: object, object_types: [employees], qualifier_priority: [shipper, packer, "sales person", employee, forwarder]}
+  money:
+    - {object_type: orders, attribute: price, grain: "one per order"}
+    - {object_type: items, attribute: price, grain: "one per item"}
+p2p:
+  title: "Procure-to-Pay (simulated SAP purchasing)"
+  short: "Procure-to-Pay"
+  description: "A simulated bike company buying parts: requisition, approval, purchase order, goods, invoice, payment."
+  source: data/ocel2-p2p.sqlite
+  attribution: "Park & Tacke genannt Unterberg, RWTH Aachen. Zenodo 8412920. CC BY 4.0. Simulated data."
+  unit_label: "per purchase order"
+  strip_sap_suffix: true
+  case_types:
+    default: purchase_order
+    build: [purchase_order]
+    families: {money: purchase_order, payment: purchase_order}
+  resource: {kind: event_attribute, attribute: resource}
+  money:
+    - {object_type: payment, attribute: amount, grain: "one per payment"}
+    - {object_type: invoice_receipt, attribute: credit_amount, grain: "one per invoice receipt"}
+    - {object_type: material, attribute: net_price, grain: "one per material line"}
+container:
+  title: "Container Logistics (simulated export shipping)"
+  short: "Container Logistics"
+  description: "A simulated exporter shipping goods overseas in containers, with trucks and forklifts."
+  source: data/raw/container/logistics.sqlite
+  attribution: "Knopp & Graves, RWTH Aachen. Zenodo 24330967 (newest version of 8428084). CC BY 4.0. Simulated data."
+  unit_label: "per container"
+  case_types:
+    default: container
+    build: [container, customer_order, transport_document]
+    families: {shipment: transport_document, order: customer_order}
+  resource: {kind: object, object_types: [truck, forklift], qualifier_priority: []}
+  money: []
+bpic19:
+  title: "Purchase orders at a paints company (real, BPI 2019)"
+  short: "BPI 2019 Purchasing"
+  description: "Real, anonymised SAP purchasing data of a multinational coatings company (a 1-in-40 sample of purchase orders)."
+  source: data/raw/bpic19/bpic19_trim.json
+  attribution: "van Dongen (BPI Challenge 2019); OCEL 2.0 conversion by Khayatbashi & Jalali, Zenodo 22663565. CC BY 4.0. Real, anonymised data."
+  unit_label: "per purchase-order line item"
+  case_types:
+    default: po_item
+    build: [po_item, po]
+    families: {fulfilment: po_item, rework: po_item, money: po}
+  resource: {kind: event_attribute, attribute: resource, null_values: ["NONE"]}
+  money: []
+bpic17:
+  title: "Loan applications at a Dutch bank (real, BPI 2017)"
+  short: "BPI 2017 Loans"
+  description: "Real, anonymised loan applications of a Dutch bank (a 1-in-30 sample of applications)."
+  source: data/raw/bpic17/bpic17_trim.json
+  attribution: "van Dongen (BPI Challenge 2017); OCEL 2.0 conversion by Khayatbashi & Jalali, Zenodo 22663565. CC BY 4.0. Real, anonymised data."
+  unit_label: "per loan application"
+  case_types:
+    default: application
+    build: [application]
+    families: {fulfilment: application}
+  resource: {kind: event_attribute, attribute: org:resource, null_values: ["User_1"]}
+  money: []
