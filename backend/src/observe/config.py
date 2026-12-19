@@ -25,6 +25,8 @@ class CaseTypes(BaseModel):
     default: str
     build: list[str]
     families: dict[str, str] = Field(default_factory=dict)
+    # case type -> event attribute naming the case (for logs where not every event links to the case object)
+    from_attribute: dict[str, str] = Field(default_factory=dict)
 
 
 class ResourceConfig(BaseModel):

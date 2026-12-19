@@ -86,3 +86,33 @@ def test_name_helpers():
     assert attr_name("AmountDMBTR", True) == "amount"
     assert attr_name("price", True) == "price"
     assert attr_name("ID", True) == "id"
+
+
+def test_bpic19_flags_bogus_timestamps_as_a_data_quality_finding(built):
+    pytest.importorskip("json")
+    from observe.config import get_dataset
+
+    if not get_dataset("bpic19").source_path.exists():
+        pytest.skip("trimmed BPIC19 not present")
+    tax = json.loads((built("bpic19") / "taxonomy.json").read_text())
+    kinds = [d["kind"] for d in tax["data_quality"]]
+    assert "suspect_timestamps" in kinds
+    c = con_for(built("bpic19"))
+    assert c.execute("select count(*) from events").fetchone()[0] == 44798
+    assert c.execute("select count(*) from objects where object_type = 'po'").fetchone()[0] == 1954
+    # suspect cases never reach the flat log used for durations
+    n = duckdb.connect().execute(
+        f"select count(*) from '{built('bpic19') / 'flat_po_item.parquet'}' where year(\"time:timestamp\") < 2000"
+    ).fetchone()[0]
+    assert n == 0
+
+
+def test_bpic17_trim_keeps_all_26_activities_and_every_event_of_each_application(built):
+    from observe.config import get_dataset
+
+    if not get_dataset("bpic17").source_path.exists():
+        pytest.skip("trimmed BPIC17 not present")
+    c = con_for(built("bpic17"))
+    assert c.execute("select count(distinct activity) from events").fetchone()[0] == 26
+    n_cases, n_rows = c.execute("select count(distinct case_id), count(*) from case_events_application").fetchone()
+    assert (n_cases, n_rows) == (1065, 40815)  # every event, including Offer and Workflow ones, maps to its application

@@ -83,6 +83,7 @@ bpic17:
   case_types:
     default: application
     build: [application]
+    from_attribute: {application: case}   # offer/workflow events carry their application in the `case` attribute
     families: {fulfilment: application}
-  resource: {kind: event_attribute, attribute: org:resource, null_values: ["User_1"]}
+  resource: {kind: event_attribute, attribute: resource}
   money: []
