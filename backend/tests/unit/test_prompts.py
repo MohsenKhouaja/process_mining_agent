@@ -18,3 +18,19 @@ def test_system_prompt_separates_repeated_events_from_duplicate_objects():
     assert "never multiply" in s.lower()
     assert "state the base" in s.lower() or "denominator" in s.lower()
     assert "price the problem you named" in s.lower() or "same problem you named" in s.lower()
+
+
+def test_system_prompt_sends_process_questions_to_pm4py_first():
+    s = SYSTEM.lower()
+    assert "pm4py first" in s
+    for topic in ("handover", "temporal profile", "object-centric", "organisational roles"):
+        assert topic in s
+    assert "open-ended" in s and "at least one pm4py" in s   # "what should we automate / where is money leaking"
+    assert "(unassigned)" in SYSTEM                          # placeholder resource, never a finding
+
+
+def test_system_prompt_states_the_one_goal_automation_and_cost():
+    head = SYSTEM[:900].lower()
+    assert "sole goal" in head
+    assert "automat" in head and "cost the most" in head
+    assert "rank" in SYSTEM.lower()          # answers rank candidates, they do not just describe the process
