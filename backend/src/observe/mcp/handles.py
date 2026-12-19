@@ -14,6 +14,11 @@ class HandleManager:
     def __init__(self, sup: McpSupervisor, server: str = "pm4py"):
         self.sup, self.server = sup, server
         self._cache: dict[tuple[str, str], str] = {}
+        self._issued: set[str] = set()   # every base log / OCEL handle we ever loaded, including expired ones
+
+    def is_base_handle(self, handle: object) -> bool:
+        """True for a handle we loaded ourselves (not one a filter_* tool derived), so it can be refilled safely."""
+        return isinstance(handle, str) and handle in self._issued
 
     async def ensure_log(self, dataset_id: str, case_type: str, variant: str = "") -> str:
         """Handle of the flat log. `variant="res"` is the log with missing resources spelled out (for resource tools)."""
@@ -25,6 +30,7 @@ class HandleManager:
         if r.is_error or not r.structured or "log_id" not in r.structured:
             raise RuntimeError(f"pm4py could not load {path.name}: {r.text[:200]}")
         self._cache[key] = r.structured["log_id"]
+        self._issued.add(self._cache[key])
         return self._cache[key]
 
     async def ensure_ocel(self, dataset_id: str) -> str:
@@ -37,6 +43,7 @@ class HandleManager:
         if r.is_error or not r.structured or "ocel_id" not in r.structured:
             raise RuntimeError(f"pm4py could not load {path.name}: {r.text[:200]}")
         self._cache[key] = r.structured["ocel_id"]
+        self._issued.add(self._cache[key])
         return self._cache[key]
 
     async def invoke(self, dataset_id: str, case_type: str, tool: str, args: dict[str, Any], *, need_log: bool,

@@ -39,19 +39,33 @@ DENY: dict[str, str] = {
 RESOURCE_TOOLS = {"discover_handover_network", "discover_working_together_network", "discover_subcontracting_network",
                   "discover_activity_based_resource_similarity", "discover_organizational_roles"}
 
+#: Discover tools return only a handle; we read it back in the same call so one model call yields the insight.
+#: discover -> (abstract tool, the handle argument it takes or None when it reads the same log, extra args).
+READ_BACK: dict[str, tuple[str, str | None, dict[str, Any]]] = {
+    **{n: ("abstract_sna", "sna_id", {"top_k": 30}) for n in (
+        "discover_handover_network", "discover_working_together_network", "discover_subcontracting_network",
+        "discover_activity_based_resource_similarity")},
+    "discover_temporal_profile": ("abstract_temporal_profile", "temporal_profile_id", {}),
+    "discover_declare": ("abstract_declare", "declare_id", {}),
+    "discover_log_skeleton": ("abstract_log_skeleton", "log_skeleton_id", {}),
+    "discover_petri_net": ("abstract_petri_net", "petri_id", {}),
+    "discover_dfg": ("abstract_dfg", None, {"include_performance": True}),
+    "discover_ocdfg": ("abstract_ocdfg", None, {"include_performance": True}),
+}
+
 GROUPS: list[tuple[str, tuple[str, ...]]] = [
+    ("Who hands work to whom (manual handovers: prime automation candidates)", ("discover_handover_network", "discover_working_together_network", "discover_subcontracting_network",
+                            "discover_activity_based_resource_similarity", "discover_organizational_roles", "abstract_sna")),
     ("Inspect the log", ("describe_log", "get_variants", "get_start_end_activities", "get_case_durations", "sample_case_ids", "abstract_case",
                          "abstract_log_features", "abstract_log_attributes", "abstract_stream")),
-    ("Discover, then read it back with the matching abstract_*", ("discover_dfg", "abstract_dfg", "abstract_variants", "discover_temporal_profile",
-                                                                  "abstract_temporal_profile", "discover_declare", "abstract_declare",
-                                                                  "discover_log_skeleton", "abstract_log_skeleton", "discover_petri_net",
-                                                                  "abstract_petri_net", "discover_process_tree", "discover_bpmn", "discover_powl",
-                                                                  "convert_model", "simulate_log")),
+    ("Read the process as text straight from the log (no id needed)", ("abstract_dfg", "abstract_variants")),
+    ("Discover (one call returns the readable result; abstract_* re-reads an id you already have)", (
+        "discover_temporal_profile", "discover_dfg", "discover_declare", "discover_log_skeleton", "discover_petri_net",
+        "abstract_temporal_profile", "abstract_declare", "abstract_log_skeleton", "abstract_petri_net",
+        "discover_process_tree", "discover_bpmn", "discover_powl", "convert_model", "simulate_log")),
     ("Conformance", ("conformance_token_replay", "conformance_alignments")),
     ("Narrow the log (returns a new log_id to pass to later calls)", ("filter_variants", "filter_time_range", "filter_attribute_values",
                                                                       "filter_case_size", "filter_case_performance")),
-    ("Who works together", ("discover_handover_network", "discover_working_together_network", "discover_subcontracting_network",
-                            "discover_activity_based_resource_similarity", "discover_organizational_roles", "abstract_sna")),
     ("Object-centric (the dataset's OCEL)", ("describe_ocel", "abstract_ocel", "discover_ocdfg", "abstract_ocdfg", "discover_oc_petri_net",
                                              "flatten_ocel", "filter_ocel_time_range", "filter_ocel_attribute", "filter_ocel_object_types",
                                              "filter_ocel_cc")),
@@ -92,6 +106,11 @@ class Catalog:
     def exposed(self) -> dict[str, dict[str, Any]]:
         return {n: t for n, t in self.all.items() if n not in DENY}
 
+    def ordered_names(self) -> list[str]:
+        """Exposed tool names in prompt order (grouped, most business-relevant first), then any the groups miss."""
+        grouped = [n for _, names in GROUPS for n in names if n in self.exposed]
+        return grouped + [n for n in self.exposed if n not in grouped]
+
     def prompt_block(self) -> str:
         ex = self.exposed
         lines = [f"pm4py tools ({self.server}); call them with the `pm4py` tool as pm4py(tool, args). `?` marks optional arguments. "
@@ -104,12 +123,29 @@ class Catalog:
             lines.append(f"\n{title}:")
             for n in rows:
                 seen.add(n)
-                lines.append(f"- {n}({_arg_sig(ex[n]['input_schema'])}): {_first_sentence(ex[n].get('description', ''))}")
+                lines.append(self._line(n))
         rest = [n for n in ex if n not in seen]
         if rest:
             lines.append("\nOther:")
-            lines += [f"- {n}({_arg_sig(ex[n]['input_schema'])}): {_first_sentence(ex[n].get('description', ''))}" for n in rest]
+            lines += [self._line(n) for n in rest]
         return "\n".join(lines)
+
+    def _line(self, n: str) -> str:
+        t = self.exposed[n]
+        back = f" [returns the readable result: read back with {READ_BACK[n][0]} in the same call]" if n in READ_BACK else ""
+        return f"- {n}({_arg_sig(t['input_schema'])}): {_first_sentence(t.get('description', ''))}{back}"
+
+    def normalize(self, tool: str, args: dict[str, Any]) -> dict[str, Any]:
+        """Drop a stray model handle (dfg_id, ocdfg_id, ...) given to a tool that reads the log itself instead of a handle.
+
+        The model naturally passes discover_dfg's dfg_id to abstract_dfg; that tool reads the log, so the id is noise, not an error.
+        """
+        if tool not in self.exposed:
+            return args
+        props = self.exposed[tool]["input_schema"].get("properties", {})
+        if not ({"log_id", "ocel_id"} & set(props)):
+            return args
+        return {k: v for k, v in args.items() if k in props or not k.endswith("_id")}
 
     def validate(self, tool: str, args: dict[str, Any]) -> str | None:
         """None if the call is well-formed, else a message the model can act on."""

@@ -50,6 +50,16 @@ async def test_resource_tools_work_despite_missing_resources(ctx):
     assert not r.is_error, r.content
 
 
+async def test_one_discover_call_returns_the_readable_insight_on_the_real_server(ctx):
+    c, _ = ctx
+    net = await pm4py(c, "discover_handover_network", {})
+    assert not net.is_error and "Social network with" in net.content and "(unassigned) ->" not in net.content
+    tp = await pm4py(c, "discover_temporal_profile", {})
+    assert not tp.is_error and "AVG:" in tp.content and " d " in tp.content
+    oc = await pm4py(c, "abstract_ocdfg", {"ocdfg_id": "ocdfg-from-an-earlier-call"})
+    assert not oc.is_error, oc.content
+
+
 async def test_object_centric_tools_get_the_datasets_ocel(ctx):
     c, _ = ctx
     r = await pm4py(c, "describe_ocel", {})

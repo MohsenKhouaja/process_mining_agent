@@ -20,5 +20,52 @@ def test_system_prompt_separates_repeated_events_from_duplicate_objects():
     assert "price the problem you named" in s.lower() or "same problem you named" in s.lower()
 
 
+def test_system_prompt_sends_process_questions_to_pm4py_first():
+    s = SYSTEM.lower()
+    assert "pm4py first" in s
+    for topic in ("handover", "temporal profile", "object-centric", "organisational roles"):
+        assert topic in s
+    assert "open-ended" in s and "at least one pm4py" in s   # "what should we automate / where is money leaking"
+    assert "(unassigned)" in SYSTEM                          # placeholder resource, never a finding
+
+
+def test_system_prompt_states_the_one_goal_automation_and_cost():
+    head = SYSTEM[:900].lower()
+    assert "sole goal" in head
+    assert "automat" in head and "cost the most" in head
+    assert "rank" in SYSTEM.lower()          # answers rank candidates, they do not just describe the process
+
+
+def test_tool_descriptions_route_process_questions_to_pm4py_not_away_from_it():
+    from observe.tools.registry import BY_NAME
+    pm, ra = BY_NAME["pm4py"].description.lower(), BY_NAME["run_analysis"].description.lower()
+    assert "what the canned analyses don't cover" not in pm      # it used to tell the model pm4py is for leftovers
+    assert "prefer this over" not in ra                          # ...and run_analysis that it is the default
+    for topic in ("hands work", "temporal profile", "automat"):
+        assert topic in pm
+    assert "one call" in pm                                      # discover returns the readable result directly
+    for evidence in ("handover network", "temporal profile", "immediate repeats"):
+        assert evidence in ra                                    # the canned screens now carry pm4py evidence
+
+
+def test_system_prompt_matches_what_the_pm4py_tool_now_does():
+    s = SYSTEM.lower()
+    assert "durations from pm4py are in seconds" not in s        # the tool converts them now
+    assert "chain discover then abstract" not in s               # discover reads itself back in the same call
+    assert "one call" in s
+
+
+def test_system_prompt_tells_the_model_to_follow_the_suggested_pm4py_call():
+    s = SYSTEM.lower()
+    assert "go deeper with pm4py" in s                  # the line run_analysis results end with
+    assert "playbook" in s
+
+
+def test_the_effort_guidance_budgets_a_pm4py_step():
+    s = SYSTEM.lower()
+    assert "usually 1-4 tool calls" not in s
+    assert "a pm4py step" in s
+
+
 def test_system_prompt_keeps_the_sql_text_alone_in_query():
     assert "`query` holds the SQL text and nothing else" in SYSTEM
