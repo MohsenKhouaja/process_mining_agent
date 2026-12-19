@@ -37,9 +37,9 @@ export function Welcome({ chat }: { chat: ChatState }) {
                 ["Activities", String(f.activities)],
                 ["Period", f.from && f.to ? `${f.from.slice(0, 7)} to ${f.to.slice(0, 7)}` : "n/a"],
               ].map(([k, v]) => (
-                <div key={k}>
+                <div key={k} className={k === "Period" ? "col-span-2 sm:col-span-1" : ""}>
                   <dt className="eyebrow text-muted-foreground">{k}</dt>
-                  <dd className="font-num mt-1 font-heading text-xl font-semibold tracking-tight">{v}</dd>
+                  <dd className="font-num mt-1 whitespace-nowrap font-heading text-xl font-semibold tracking-tight">{v}</dd>
                 </div>
               ))}
             </dl>
