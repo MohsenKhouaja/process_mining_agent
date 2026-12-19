@@ -1,6 +1,6 @@
 """The pm4py MCP server's tool list: what the model may call, how it is described in the prompt, and argument checks.
 
-The server (pinned in `supervisor.default_specs`) is the source of truth. `backend/pm4py_tools.json` is a snapshot of
+The server (pinned in `supervisor.default_specs`) is the source of truth. `pm4py_tools.json` (next to this file) is a snapshot of
 its `list_tools()` so the prompt is deterministic, cacheable and testable without a subprocess. Refresh it with
 `python -m observe.mcp.pm4py_catalog --refresh` after bumping the pinned version.
 """
@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-SNAPSHOT = Path(__file__).resolve().parents[3] / "pm4py_tools.json"
+SNAPSHOT = Path(__file__).with_name("pm4py_tools.json")
 
 #: Handles we load and inject ourselves; the model never has to know or pass them.
 INJECTED = {"log_id": "event log (flat, for the chosen case notion)", "ocel_id": "the dataset's object-centric log"}
