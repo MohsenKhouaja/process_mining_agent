@@ -1,16 +1,21 @@
-"""Canned analyses: deterministic SQL (our code, never model-written) plus pm4py for variants and durations.
+"""Canned analyses: deterministic SQL (our code, never model-written) plus pm4py evidence (variants, durations, handover
+network, organisational roles, temporal profile, immediate repeats).
 
 Each analysis returns `RawBlock`s; the tool layer stores their rows (resultId) and builds the final ChartBlocks.
 Case notion = a `case_events_<object_type>` table from the prepare step (never the raw OCEL).
 """
 from __future__ import annotations
 
+import json
 import math
+import re
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
 from observe.config import DatasetConfig
+from observe.mcp import pm4py_run
 from observe.mcp.duck import QueryResult
+from observe.mcp.pm4py_text import UNASSIGNED, dur, readable, tidy
 from observe.taxonomy import Taxonomy
 
 AnalysisName = Literal["overview", "variants", "activity_frequency", "throughput", "durations",
@@ -25,6 +30,12 @@ class SqlRunner(Protocol):
 
 class Pm4pyLike(Protocol):
     async def call_with_log(self, dataset_id: str, case_type: str, tool: str, args: dict[str, Any], timeout: float = ...) -> Any: ...
+    async def invoke(self, dataset_id: str, case_type: str, tool: str, args: dict[str, Any], *, need_log: bool, need_ocel: bool,
+                     resource_variant: bool = False, timeout: float = ...) -> Any: ...
+
+
+#: Analyses never wait long on pm4py: its evidence is extra, the SQL charts are the answer.
+PM4PY_ANALYSIS_TIMEOUT = 60
 
 
 @dataclass
@@ -53,6 +64,7 @@ class AnalysisOutput:
     engine: Literal["sql", "pm4py", "mixed"]
     blocks: list[RawBlock]
     digest: list[str] = field(default_factory=list)   # one text paragraph per block, for the model
+    next_steps: list[str] = field(default_factory=list)   # the concrete pm4py calls that go deeper than this screen
 
 
 def unit_label(cfg: DatasetConfig, case_type: str) -> str:
@@ -98,7 +110,33 @@ class AnalysisEngine:
         t = self.resolve_case_type(analysis, object_type)
         out = await getattr(self, f"_{analysis}")(t, p)
         out.object_type, out.unit_label = t, unit_label(self.cfg, t)
+        if self.pm is not None:
+            out.next_steps = await self._next_pm4py(analysis, t)
         return out
+
+    async def _next_pm4py(self, analysis: str, t: str) -> list[str]:
+        """The pm4py calls that answer "why" behind this screen, written out so the model can make them as they stand."""
+        def call(tool: str, args: dict[str, Any] | None = None) -> str:
+            a = f", args={json.dumps(args)}" if args else ""
+            return f'pm4py(tool="{tool}"{a}, case_type="{t}")'
+
+        if analysis in ("bottlenecks", "durations"):
+            r = await self._q(f"""with {_ce(t)}, d as (select epoch(max(ts) - min(ts)) as s from ce group by case_id)
+                                  select quantile_cont(s, 0.9) from d""")
+            p90 = int(r.rows[0][0] or 0) if r.rows else 0
+            if p90 > 0:
+                return [f"Which path do the slowest 10% of cases take? {call('filter_case_performance', {'min_seconds': p90, 'max_seconds': 10**10})} "
+                        f"returns a log id of those cases; then {call('abstract_variants', {'log_id': '<that log id>', 'include_performance': True})} "
+                        "and compare with the usual paths: the steps the slow cases add are where time and money go."]
+        if analysis in ("overview", "variants", "rework"):
+            return [f"How long does each path take? {call('abstract_variants', {'include_performance': True})} lists the paths with their "
+                    "frequency and mean time: a deviation or repeat that adds days is the one worth automating."]
+        if analysis == "resources":
+            return [f"Who shares the same cases? {call('discover_working_together_network')}; and where work bounces back and forth: "
+                    f"{call('discover_subcontracting_network')}. Ping-pong between people is manual coordination worth automating."]
+        if analysis in ("activity_frequency", "throughput"):
+            return [f"How long between any two steps, and how unpredictable? {call('discover_temporal_profile')}."]
+        return []
 
     # ------------------------------------------------------------------ helpers
     async def _q(self, sql: str) -> QueryResult:
@@ -115,6 +153,26 @@ class AnalysisEngine:
         except Exception:  # noqa: BLE001 - pm4py trouble must never kill an analysis; SQL fallback
             return None
         return None if r.is_error or not r.structured else r.structured
+
+    async def _pm_run(self, t: str, tool: str, args: dict[str, Any]) -> tuple[Any, Any] | None:
+        """A pm4py tool plus its read-back, or None on any trouble (the analysis then stays SQL-only)."""
+        if self.pm is None:
+            return None
+        try:
+            r, read = await pm4py_run.run(self.pm, self.cfg.id, t, tool, args, timeout=PM4PY_ANALYSIS_TIMEOUT)
+        except Exception:  # noqa: BLE001 - pm4py trouble must never kill an analysis
+            return None
+        return None if r.is_error else (r, read)
+
+    async def _pm_text(self, t: str, tool: str, args: dict[str, Any]) -> str | None:
+        """The readable text of a pm4py tool (its read-back when it has one)."""
+        got = await self._pm_run(t, tool, args)
+        if not got:
+            return None
+        r, read = got
+        if read is not None:
+            return None if read.is_error else read.text
+        return r.text
 
     async def _variant_rows(self, t: str, k: int) -> tuple[list[tuple[list[str], int]], int]:
         """Top-k variants and the total variant count (pm4py on the sorted log, SQL fallback)."""
@@ -276,7 +334,37 @@ class AnalysisEngine:
         digest = ([f"Mean wait between consecutive steps per {_noun(t)} (edges with n >= {p.min_support}): "
                    + "; ".join(f"{tr} {d} d (n={n:,})" for tr, d, n in rows)
                    + f". {len(r.rows)} qualifying transitions in total."] if rows else [f"No transitions with n >= {p.min_support}."])
-        return self._out("bottlenecks", "sql", [blk], digest)
+        pm = await self._pm_temporal(t)
+        return self._out("bottlenecks", "mixed" if pm else "sql", [blk], digest + pm)
+
+    async def _common_activities(self, t: str, share: float = 0.05) -> set[str]:
+        """Activities present in at least `share` of cases: pm4py's temporal profile gives no support counts, so rare pairs are noise."""
+        r = await self._q(f"""with {_ce(t)}, n as (select count(distinct case_id) c from ce)
+                              select activity from ce group by activity
+                              having count(distinct case_id) >= {share} * (select c from n)""")
+        return {row[0] for row in r.rows}
+
+    _TP = re.compile(r"^(.+?) -> (.+?) :\s+AVG:\s*([0-9.]+) s\s+STD:\s*([0-9.]+) s", re.M)
+
+    async def _pm_temporal(self, t: str) -> list[str]:
+        """pm4py's temporal profile: mean and spread of the time between ANY two steps of a case (not only consecutive ones)."""
+        text = await self._pm_text(t, "discover_temporal_profile", {})
+        if not text:
+            return []
+        common = await self._common_activities(t)
+        pairs = [(a.strip(), b.strip(), float(avg), float(sd)) for a, b, avg, sd in self._TP.findall(readable(text))
+                 if float(sd) > 0 and a.strip() in common and b.strip() in common]
+        if not pairs:
+            return []
+        longest = sorted(pairs, key=lambda x: -x[2])[:5]
+        out = ["pm4py temporal profile (time between any two steps of a case, not only consecutive ones; mean ± spread; steps in at "
+               "least 5% of cases): "
+               + "; ".join(f"{a} → {b} {dur(m)} ± {dur(s)}" for a, b, m, s in longest) + "."]
+        shaky = sorted([x for x in pairs if x[2] >= 3600 and x[3] / x[2] >= 1], key=lambda x: -x[3] / x[2])[:3]
+        if shaky:
+            out.append("Most unpredictable waits (spread larger than the mean: the step is sometimes quick, sometimes stuck, which "
+                       "points at manual queues or chasing): " + "; ".join(f"{a} → {b} mean {dur(m)}, spread {dur(s)}" for a, b, m, s in shaky) + ".")
+        return out
 
     # ------------------------------------------------------------------ rework
     async def _rework(self, t: str, p: AnalysisParams) -> AnalysisOutput:
@@ -307,7 +395,23 @@ class AnalysisEngine:
         if overlay:
             blocks.append(overlay[0])
             digest += overlay[1]
-        return self._out("rework", "sql", blocks, digest)
+        pm = await self._pm_self_loops(t)
+        return self._out("rework", "mixed" if pm else "sql", blocks, digest + pm)
+
+    _DFG = re.compile(r"^(.+?) -> (.+?) \( frequency = (\d+)\s+performance = ([0-9.]+) \)", re.M)
+
+    async def _pm_self_loops(self, t: str) -> list[str]:
+        """pm4py's directly-follows graph: steps immediately followed by themselves (redo right away) and how long that takes."""
+        text = await self._pm_text(t, "abstract_dfg", {"include_performance": True, "max_len": 20000})
+        if not text:
+            return []
+        loops = [(a.strip(), int(n), float(p)) for a, b, n, p in self._DFG.findall(readable(text)) if a.strip() == b.strip()]
+        if not loops:
+            return ["pm4py directly-follows graph: no step is immediately repeated."]
+        loops.sort(key=lambda x: -x[1])
+        return ["pm4py immediate repeats (a step directly followed by the same step; mean time before the repeat): "
+                + "; ".join(f"{a} {n:,} times, {dur(p)}" for a, n, p in loops[:6])
+                + ". Immediate repeats are redo work or batch entry: automate or validate the step at the first attempt."]
 
     async def _repeat_money(self, t: str, activities: list[str]) -> tuple[RawBlock, list[str]] | None:
         """For repeated steps: how many *distinct* money-carrying objects sit behind the repeated events.
@@ -403,4 +507,33 @@ class AnalysisEngine:
                   "Load: " + "; ".join(f"{r_} {e:,}" for r_, e, _ in rows) + f". Busiest = {top_share:.0f}% of attributed events.",
                   ("Roles: " + "; ".join(f"{a} {b:,}" for a, b in role.rows[:6])) if len(blocks) > 2 and len(role.rows) else "",
                   ("Top handovers: " + "; ".join(f"{a} → {b} {c:,}" for a, b, c in ho.rows[:5])) if ho.rows else ""]
-        return self._out("resources", "sql", blocks, [d for d in digest if d])
+        pm = await self._pm_resources(t)
+        digest += pm
+        return self._out("resources", "mixed" if pm else "sql", blocks, [d for d in digest if d])
+
+    _SNA = re.compile(r"^\s*(.+?) -> (.+?)\s+\(weight=([0-9.]+)\)", re.M)
+
+    async def _pm_resources(self, t: str) -> list[str]:
+        """pm4py's handover network and organisational roles, placeholders ("(unassigned)") left out."""
+        out: list[str] = []
+        net = await self._pm_text(t, "discover_handover_network", {})
+        if net:
+            edges = [(a.strip(), b.strip(), float(w)) for a, b, w in self._SNA.findall(tidy(net)) if a.strip() != b.strip()]
+            if edges:
+                out.append("pm4py handover network (share of all handovers in the log, from → to; work staying with the same resource and "
+                           "events with no resource left out): " + "; ".join(f"{a} → {b} {100 * w:.1f}%" for a, b, w in edges[:8])
+                           + ". Frequent handovers between people are manual hand-offs: candidates to automate.")
+        got = await self._pm_run(t, "discover_organizational_roles", {})
+        roles = ((got[0].structured or {}).get("roles_preview") or []) if got else []
+        lines = []
+        for r in sorted(roles, key=lambda x: -int(x.get("size") or 0)):
+            people = [p for p in r.get("resources") or [] if p != UNASSIGNED]
+            if not people:
+                continue
+            acts = ", ".join(r.get("activities") or [])
+            who = people[0] if len(people) == 1 else f"{len(people)} resources (e.g. {', '.join(people[:3])})"
+            lines.append(f"{acts} ({int(r.get('size') or 0):,} events) by {who}")
+        if lines:
+            out.append("pm4py organisational roles (groups of activities done by the same resources): " + "; ".join(lines[:6])
+                       + ". A role that repeats one or two activities at high volume is a strong automation candidate.")
+        return out

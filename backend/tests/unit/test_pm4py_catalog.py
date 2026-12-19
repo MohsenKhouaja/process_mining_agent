@@ -44,3 +44,18 @@ def test_validate_accepts_injected_handles_and_rejects_the_rest(cat):
     err = cat.validate("conformance_token_replay", {})
     assert "petri_id" in err and "discover_petri_net" in err              # missing a model handle: say how to get one
     assert "bogus" in cat.validate("discover_dfg", {"bogus": 1})
+
+
+def test_prompt_block_says_discover_reads_back_and_does_not_pair_abstracts_that_read_the_log(cat):
+    block = cat.prompt_block()
+    assert "Discover, then read it back" not in block
+    line = next(ln for ln in block.splitlines() if ln.startswith("- discover_handover_network("))
+    assert "readable" in line or "read back" in line
+    reads_log = next(ln for ln in block.splitlines() if ln.startswith("- abstract_dfg("))
+    assert "dfg_id" not in reads_log
+
+
+def test_normalize_drops_stray_model_handles_only_for_tools_that_read_the_log(cat):
+    assert cat.normalize("abstract_dfg", {"dfg_id": "d1", "include_performance": True}) == {"include_performance": True}
+    assert cat.normalize("abstract_sna", {"sna_id": "s1"}) == {"sna_id": "s1"}            # its handle is its input
+    assert cat.normalize("discover_dfg", {"bogus": 1}) == {"bogus": 1}                    # not an id: still rejected by validate

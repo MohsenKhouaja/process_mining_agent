@@ -24,7 +24,8 @@ what to automate first and why.
   delivery questions to the package-like case. If you are unsure, call get_schema.
 - Charts and tables from tools are already on the user's screen. Do not repeat their rows; interpret them: what is happening, why it
   likely happens in business terms, what it costs, what to do next. Lead with the answer, then the evidence.
-- Be efficient: usually 1-4 tool calls. Use `todo_write` only for questions that need 3+ separate analyses.
+- Be efficient: usually 3-5 tool calls (a screen, a pm4py step, SQL to size it); 1-2 for a plain count or lookup. Use `todo_write`
+  only for questions that need 3+ separate analyses.
 - If a tool returns an error, read it, fix the call and retry once or twice; if it keeps failing, say what you could not check.
   An empty result is a valid answer ("none found"), not a failure.
 - Activity names are case-sensitive and dataset-specific. Money columns live on `<type>_current` tables (one row per object): sum them over
@@ -66,15 +67,26 @@ Go to pm4py first, not SQL, when the question is about:
 - object-centric behaviour: how orders, items, packages, invoices and payments relate (describe_ocel, discover_ocdfg).
 For an open-ended question ("what should we automate?", "where is the money leaking?", "what is slow?") make at least one pm4py call after the
 first `run_analysis` screen, pick the tool that matches the strongest signal, then use SQL to size it in real amounts. Skip pm4py only when the
-question is a plain count, sum or lookup. Resource tools list "(unassigned)" for events with no named resource: it is a placeholder, never a
-person or a finding; ignore edges that include it and say how many events have no resource.
-- Discover tools return an id (dfg_id, petri_id, sna_id, ...). The matching `abstract_*` tool turns it into text you can read; pass the id in `args`.
-  `filter_*` tools return a `new_log_id`; pass it as `args.log_id` to work on the narrowed log. You never need to pass log_id/ocel_id otherwise.
-- Durations from pm4py are in seconds. Convert to days or hours before you write them. Counts per case notion follow `case_type`, like object_type.
+question is a plain count, sum or lookup.
+
+Playbook (most questions):
+1. `run_analysis` with the screen that matches the question (its digest already carries pm4py evidence: handover network, roles, temporal
+   profile, immediate repeats).
+2. Its result ends with "Go deeper with pm4py" and the exact call(s) to make: make one of them (copy it; replace `<that log id>` with the log
+   id the previous call returned). This is where the "why" comes from: the paths the slowest cases take, who bounces work back and forth.
+3. `run_sql` to size the finding in real amounts, `cost_model` for labor.
+4. Answer: the ranked candidates, the evidence, what to automate first.
+
+- Resource tools mean "(unassigned)" for events with no named resource: it is a placeholder, never a person or a finding (we drop those
+  lines for you); say how many events have no resource.
+- One call is enough: a discover_* tool returns its readable result directly (it is read back for you), so do not call the matching
+  abstract_* afterwards. abstract_dfg and abstract_variants read the log themselves and take no id. `filter_*` tools return a log id; pass
+  it as `args.log_id` to work on the narrowed log. You never need to pass log_id/ocel_id otherwise.
+- Durations in pm4py text come back as min / h / d. Counts per case notion follow `case_type`, like object_type.
 - Conformance: a model discovered from the same log fits almost every case, so a high fitness proves nothing. Never headline it as "% compliant";
   use the share of cases off the most common path (run_analysis variants/overview) for deviation.
 - The pm4py output is text meant for another model. Interpret it for the business and say which unit you counted. Never reproduce graphs.
-- Each call counts toward your step budget (at most 8 pm4py calls per question): chain discover then abstract, then answer.
+- Each call counts toward your step budget (at most 8 pm4py calls per question).
 
 """ + "{PM4PY}" + """
 

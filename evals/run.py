@@ -60,7 +60,22 @@ def check(q: dict, dataset: str, events: list[dict]) -> tuple[list[str], dict]:
     if dataset == "p2p" and duplicate_claim_unsupported(text):
         fails.append("claims duplicate/double payment without saying whether a second payment object exists")
     if usage.get("limitHit"): fails.append(f"tool cap hit: {usage['limitHit']}")
-    return fails, {"text": text, "tools": tools, "usage": usage}
+    return fails, {"text": text, "tools": tools, "usage": usage, "pm4py": pm4py_trace(events)}
+
+
+def pm4py_trace(events: list[dict]) -> dict:
+    """Which pm4py tools ran (directly or inside run_analysis), and which pm4py calls failed."""
+    inputs = {e["toolCallId"]: e for e in events if e["type"] == "tool-input-available"}
+    errors = {e["toolCallId"]: e.get("errorText", "") for e in events if e["type"] == "tool-output-error"}
+    direct = [{"tool": (i.get("input") or {}).get("tool"), "error": errors.get(cid, "")[:200]}
+              for cid, i in inputs.items() if i["toolName"] == "pm4py"]
+    engines = []
+    for e in events:
+        if e["type"] == "tool-output-available" and inputs.get(e["toolCallId"], {}).get("toolName") == "run_analysis":
+            out = e.get("output") or {}
+            art = out.get("artifact", out) if isinstance(out, dict) else {}
+            engines.append(f"{art.get('analysis')}:{art.get('engine')}")
+    return {"direct": direct, "analysis_engines": engines}
 
 
 def main() -> int:
@@ -98,7 +113,7 @@ def main() -> int:
                 fails, info = check(q, a.dataset, events)
                 spent += info["usage"].get("costUsd", 0.0)
                 rows.append({"id": q["id"], "status": "PASS" if not fails else "FAIL", "fails": fails, "tools": info["tools"],
-                             "usage": info["usage"], "answer": info["text"]})
+                             "usage": info["usage"], "pm4py": info["pm4py"], "answer": info["text"]})
                 print(f"{q['id']:<18} {rows[-1]['status']}  ${info['usage'].get('costUsd', 0):.4f}  {fails}", flush=True)
     finally:
         if proc: proc.terminate()

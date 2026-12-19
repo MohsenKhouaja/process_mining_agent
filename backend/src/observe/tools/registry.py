@@ -52,15 +52,17 @@ TOOLS: list[ToolSpec] = [
     ToolSpec("get_schema", "Read this dataset's vocabulary: object types, activities (exact, case-sensitive names), tables and columns, "
              "case notions, money attributes and data-quality notes. Use it before writing SQL or choosing an object_type.",
              GetSchemaArgs, _get_schema),
-    ToolSpec("run_analysis", "Run a canned, deterministic analysis and auto-attach its chart(s) for the user: overview (cases, paths, "
-             "deviation %, rework %), variants (most common paths), activity_frequency, throughput, durations, bottlenecks (mean wait per step-pair "
-             "with support n), rework (repeated steps), resources (who carries the load, coverage %, handovers). Prefer this over hand-written SQL "
-             "for these questions. Choose object_type = the case notion that matches the question (see get_schema).",
+    ToolSpec("run_analysis", "The quick first screen: a canned, deterministic analysis with its chart(s) auto-attached for the user: overview (cases, "
+             "paths, deviation %, rework %), variants (most common paths), activity_frequency, throughput, durations, bottlenecks (mean wait per "
+             "step-pair with support n, plus the pm4py temporal profile and the most unpredictable waits), rework (repeated steps, plus pm4py "
+             "immediate repeats), resources (who carries the load, coverage %, plus the pm4py handover network and organisational roles). "
+             "Then go deeper with pm4py. Choose object_type = the case notion that matches the question (see get_schema).",
              RunAnalysisArgs, lambda ctx, **kw: run_analysis(ctx, kw["analysis"], kw.get("object_type"), kw.get("params"))),
-    ToolSpec("pm4py", "Call any tool of the pm4py process-mining server (the full list with arguments is in the system prompt): directly-follows "
-             "graph with performance, temporal profile, handover and working-together networks, organisational roles, declare constraints, "
-             "conformance, filters, and the object-centric tools. Discover tools return an id; the matching abstract_* tool reads it back as text. "
-             "Use for what the canned analyses don't cover. Durations are seconds. No diagrams.",
+    ToolSpec("pm4py", "Process mining, the deep step for finding what to automate: call any tool of the pm4py server (full list with arguments in "
+             "the system prompt). Use it for who hands work to whom and who works together (manual handovers), organisational roles, the temporal "
+             "profile (how long between any two steps, and how unpredictable), the directly-follows graph with performance, declare rules, "
+             "conformance, filters and the object-centric tools. One call is enough: a discover_* tool returns its readable result directly. "
+             "Durations come back in min / h / d. No diagrams.",
              Pm4pyArgs, lambda ctx, **kw: pm4py(ctx, kw["tool"], kw.get("args"), kw.get("case_type"))),
     ToolSpec("run_sql", "Run one read-only DuckDB query over the canonical tables for anything the canned analyses don't cover. "
              "Returns a preview and a resultId. It does not draw a chart; call render_chart with the resultId if one helps.",

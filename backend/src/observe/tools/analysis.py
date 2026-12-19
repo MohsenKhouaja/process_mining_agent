@@ -43,8 +43,11 @@ async def run_analysis(ctx: ToolContext, analysis: str, object_type: str | None 
     blocks = store_blocks(ctx, out.blocks, {"tool": "run_analysis", "analysis": analysis})
     digest = "\n".join(out.digest)
     refs = "; ".join(f"{b.spec.title} → {b.spec.resultId}" for b in blocks)
+    deeper = ("\nNext, before you answer (skip only for a plain count or lookup): Go deeper with pm4py, the process-mining step "
+              "(one call returns readable text):\n- " + "\n- ".join(out.next_steps)
+              if out.next_steps and getattr(ctx.rt, "pm4py", None) is not None else "")
     content = (f"Analysis '{analysis}' on case notion '{out.object_type}' ({out.unit_label}), engine {out.engine}.\n{digest}\n"
-               f"Result ids: {refs}.\nCharts are already shown to the user; don't repeat the table — interpret it for the business.")
+               f"Result ids: {refs}.\nCharts are already shown to the user; don't repeat the table — interpret it for the business.{deeper}")
     art = {"kind": "analysis", "analysis": analysis, "objectType": out.object_type, "unitLabel": out.unit_label,
            "engine": out.engine, "blocks": [block_to_wire(b) for b in blocks]}
     return ToolResult(content, art)
