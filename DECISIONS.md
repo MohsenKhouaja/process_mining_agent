@@ -18,3 +18,10 @@
 - Fixture resultIds are deterministic and normalised so contract fixtures regenerate byte-identically.
 - Served datasets: all six; MotherDuck is lazy (~130 MB each) plus pm4py (~270 MB); instance gets a 2 GB swapfile as a safety net.
 - Evals are mechanical only in the smoke pass (regex + tool-trace + Q6 money upper bound); the LLM judge is left out.
+- Frontend uses assistant-ui's `useExternalStoreRuntime` fed by our own wire reducer, not the LangGraph or AI-SDK runtimes: our stream is AI-SDK-shaped but carries custom parts (status, todos, usage) that the stock adapters drop, and the reducer is unit-testable against the shared fixtures.
+- Native `<select>` for the dataset picker and `<details>` for collapsibles (accessible, no extra dependency).
+- No browser automation was run on the UI (per the build rules), so the look and the client-side hydration were not visually verified here; they were checked by typecheck, lint, production build, and SSR + proxy curls only.
+- AWS: the default VPC had no subnets, so one default subnet was created in us-east-1a (listed in DEPLOY.md). The instance has no IAM role, so the OpenRouter key was read from SSM locally and pushed to a mode-600 env file over SSH.
+- Backend served over plain HTTP on port 8000 (no domain, no TLS); the shared secret protects `/api/*` and only the Vercel route handler sends it.
+- Vercel Authentication (deployment protection) was turned off on the `contextpath-observe` project so the demo URL is public, as CLAUDE.md intends.
+- One Elastic IP is kept so the Vercel env var stays valid across stop/start.
