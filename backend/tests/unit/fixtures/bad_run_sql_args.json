@@ -1,0 +1,76 @@
+[
+ {
+  "case": "A_json_tail_brace",
+  "input": {
+   "query": "WITH ev AS (\n  SELECT e.ocel_id, e.ocel_activity, e.ocel_time FROM events e\n  WHERE e.ocel_activity IN ('item out of stock','reorder item','pick item','payment reminder','pay order','package delivered')\n),\noos AS (SELECT ocel_id AS item, MIN(ocel_time) t FROM ev WHERE ocel_activity='item out of stock' GROUP BY 1)\nSELECT COUNT(*) AS items_with_stockout,\n       ROUND(AVG(date_diff('hour', oos.t, p.t))/24,1) AS avg_days_stockout_to_pick_after\nFROM oos\nJOIN (SELECT ocel_id AS item, MIN(ocel_time) t FROM ev WHERE ocel_activity='pick item' AND ocel_time > (SELECT 0) GROUP BY 1) p USING (item)\"\n, \"purpose\": \"Quantify stock-out items and time to their next pick\" }"
+  },
+  "stored_error": "Parser Error: syntax error at or near \"\" , \"\"",
+  "expected_purpose": "Quantify stock-out items and time to their next pick"
+ },
+ {
+  "case": "A_json_tail_brace2",
+  "input": {
+   "query": "WITH c AS (SELECT case_id, activity, ts, seq, case_suspect FROM case_events_items WHERE NOT case_suspect),\nso AS (SELECT case_id, MIN(ts) t_out FROM c WHERE activity='item out of stock' GROUP BY 1),\nro AS (SELECT case_id, MIN(ts) t_re FROM c WHERE activity='reorder item' GROUP BY 1),\npk AS (SELECT c.case_id, MIN(c.ts) t_pick FROM c JOIN ro USING(case_id) WHERE c.activity='pick item' AND c.ts > ro.t_re GROUP BY 1)\nSELECT COUNT(*) AS items_stocked_out,\n  COUNT(pk.t_pick) AS items_picked_after_reorder,\n  ROUND(AVG(date_diff('minute', so.t_out, ro.t_re))/1440.0,2) AS avg_days_out_to_reorder,\n  ROUND(AVG(date_diff('minute', ro.t_re, pk.t_pick))/1440.0,2) AS avg_days_reorder_to_pick,\n  ROUND(MEDIAN(date_diff('minute', ro.t_re, pk.t_pick))/1440.0,2) AS median_days_reorder_to_pick,\n  ROUND(AVG(date_diff('minute', so.t_out, pk.t_pick))/1440.0,2) AS avg_days_out_to_pick\nFROM so LEFT JOIN ro USING(case_id) LEFT JOIN pk USING(case_id)\",\n\"purpose\": \"Measure stock-out to reorder to pick delay per item\" }"
+  },
+  "stored_error": "Parser Error: syntax error at or near \"\", \"\"",
+  "expected_purpose": "Measure stock-out to reorder to pick delay per item"
+ },
+ {
+  "case": "A_json_tail_open",
+  "input": {
+   "query": "WITH c AS (SELECT case_id, activity, ts FROM case_events_items WHERE NOT case_suspect),\nso AS (SELECT case_id, MIN(ts) t_out FROM c WHERE activity='item out of stock' GROUP BY 1),\nro AS (SELECT case_id, MIN(ts) t_re FROM c WHERE activity='reorder item' GROUP BY 1),\npk AS (SELECT c.case_id, MIN(c.ts) t_pick FROM c JOIN ro USING(case_id) WHERE c.activity='pick item' AND c.ts > ro.t_re GROUP BY 1)\nSELECT COUNT(*) AS items_stocked_out,\n  COUNT(pk.t_pick) AS items_picked_after_reorder,\n  ROUND(AVG(date_diff('minute', so.t_out, ro.t_re))/1440.0,2) AS avg_days_out_to_reorder,\n  ROUND(AVG(date_diff('minute', ro.t_re, pk.t_pick))/1440.0,2) AS avg_days_reorder_to_pick,\n  ROUND(MEDIAN(date_diff('minute', ro.t_re, pk.t_pick))/1440.0,2) AS median_days_reorder_to_pick,\n  ROUND(AVG(date_diff('minute', so.t_out, pk.t_pick))/1440.0,2) AS avg_days_out_to_pick\nFROM so LEFT JOIN ro USING(case_id) LEFT JOIN pk USING(case_id)\",\n\"purpose\": \"Measure stock-out to reorder to pick delay per item\""
+  },
+  "stored_error": "Parser Error: syntax error at or near \"\", \"\"",
+  "expected_purpose": "Measure stock-out to reorder to pick delay per item"
+ },
+ {
+  "case": "C_xml_tail",
+  "input": {
+   "query": "with pay as (select eo.object_id as oid, min(e.ts) as paid_ts from events e join event_objects eo on eo.event_id=e.event_id and eo.object_type='orders' where e.activity='pay order' group by 1), start as (select eo.object_id as oid, min(e.ts) as placed_ts from events e join event_objects eo on eo.event_id=e.event_id and eo.object_type='orders' where e.activity='place order' group by 1), rem as (select distinct eo.object_id as oid from events e join event_objects eo on eo.event_id=e.event_id and eo.object_type='orders' where e.activity='payment reminder') select (rem.oid is not null) as had_reminder, count(*) as orders, round(avg(date_diff('day', s.placed_ts, p.paid_ts)),1) as avg_days_to_pay, round(median(date_diff('day', s.placed_ts, p.paid_ts)),1) as median_days_to_pay, round(sum(o.price),0) as value from pay p join start s using(oid) join orders_current o on o.object_id=p.oid left join rem on rem.oid=p.oid group by 1 order by 1\",\n\"purpose\">Compare days from order placement to payment for orders with and without reminders"
+  },
+  "stored_error": "Parser Error: syntax error at or near \"\", \"\"",
+  "expected_purpose": "Compare days from order placement to payment for orders with and without reminders"
+ },
+ {
+  "case": "D_stray_quote",
+  "input": {
+   "query": "with pay as (\n  select e.event_id, eo.object_id as po\n  from events e\n  join event_objects eo on eo.event_id = e.event_id and eo.object_type = 'purchase_order'\n  where e.activity = 'Execute Payment'\n),\npay_obj as (\n  select p.po, p.event_id, eo2.object_id as payment_id\n  from pay p\n  join event_objects eo2 on eo2.event_id = p.event_id and eo2.object_type = 'payment'\n),\nper_po as (\n  select po, count(*) as n_events, count(distinct payment_id) as n_payments, min(payment_id) as payment_id\n  from pay_obj group by po\n)\nselect\n  count(*) filter (where n_events > 1) as pos_paid_more_than_once,\n  count(*) as pos_with_any_payment,\n  sum(n_events) filter (where n_events > 1) as payment_events_on_repeat_pos,\n  sum(n_events - 1) filter (where n_events > 1) as excess_payment_events,\n  count(distinct payment_id) filter (where n_events > 1) as distinct_payment_objects_repeated,\n  sum(p.amount) filter (where n_events > 1) as amount_of_repeated_payment_objects_once,\n  sum(p.amount * (n_events - 1)) filter (where n_events > 1) as excess_amount_if_each_event_is_a_cash_payment,\n  sum(p.amount * n_events) filter (where n_events > 1) as gross_amount_if_each_event_is_a_cash_payment,\n  count(*) filter (where n_payments > 1) as pos_with_multiple_payment_objects\nfrom per_po x left join payment_current p on p.object_id = x.payment_id\"",
+   "purpose": "Count repeat-paid POs and size the money at stake"
+  },
+  "stored_error": "Parser Error: unterminated quoted identifier at or near \"\" LIMIT 500\"",
+  "expected_purpose": null
+ },
+ {
+  "case": "D_stray_quote2",
+  "input": {
+   "purpose": "Count paid-more-than-once POs and sum the excess payment amounts",
+   "query": "WITH pay_events AS (\n  SELECT c.case_id, ce.event_id FROM case_events_purchase_order c\n  JOIN case_events_purchase_order ce ON ce.case_id = c.case_id AND ce.activity = 'Execute Payment'\n  GROUP BY c.case_id, ce.event_id\n),\npay_obj AS (\n  SELECT DISTINCT p.case_id, eo.object_id AS payment_id\n  FROM pay_events p JOIN event_objects eo ON eo.event_id = p.event_id AND eo.object_type = 'payment'\n),\nper_case AS (\n  SELECT case_id, COUNT(*) AS n_pay, SUM(pc.amount) AS total_paid,\n         MAX(pc.amount) AS largest, SUM(pc.amount) - MAX(pc.amount) AS excess_over_one\n  FROM pay_obj po JOIN payment_current pc ON pc.object_id = po.payment_id\n  GROUP BY case_id\n)\nSELECT COUNT(*) AS cases_with_payments,\n       SUM(CASE WHEN n_pay > 1 THEN 1 ELSE 0 END) AS cases_paid_more_than_once,\n       ROUND(SUM(total_paid),0) AS total_paid_all,\n       ROUND(SUM(CASE WHEN n_pay > 1 THEN excess_over_one ELSE 0 END),0) AS excess_paid_on_repeats,\n       ROUND(SUM(CASE WHEN n_pay > 1 THEN total_paid ELSE 0 END),0) AS paid_on_repeat_cases\nFROM per_case\""
+  },
+  "stored_error": "Parser Error: unterminated quoted identifier at or near \"\" LIMIT 500\"",
+  "expected_purpose": null
+ },
+ {
+  "case": "B_kwarg_tail",
+  "input": {
+   "query": "WITH e AS (SELECT ocel_id, ocel_activity AS act, ocel_time AS t, LEAD(ocel_activity) OVER (PARTITION BY ocel_id ORDER BY ocel_time) AS nxt, LEAD(ocel_time) OVER (PARTITION BY ocel_id ORDER BY ocel_time) AS nt FROM (SELECT * FROM events_map_type_container) ) SELECT 1 AS x\" purpose=\"placeholder\""
+  },
+  "stored_error": "Parser Error: syntax error at or near \"\" purpose=\"\"",
+  "expected_purpose": "placeholder"
+ },
+ {
+  "case": "B_kwarg_tail2",
+  "input": {
+   "query": "WITH s AS (SELECT case_id, activity AS a, ts, LEAD(activity) OVER (PARTITION BY case_id ORDER BY seq) AS nxt, LEAD(ts) OVER (PARTITION BY case_id ORDER BY seq) AS nts FROM case_events_container WHERE NOT case_suspect) SELECT a || ' -> ' || nxt AS step, COUNT(*) AS n, ROUND(SUM(DATE_DIFF('minute', ts, nts))/1440.0,1) AS total_days, ROUND(AVG(DATE_DIFF('minute', ts, nts))/1440.0,2) AS mean_days, ROUND(MEDIAN(DATE_DIFF('minute', ts, nts))/1440.0,2) AS median_days FROM s WHERE nxt IS NOT NULL AND nts >= ts GROUP BY 1 ORDER BY total_days DESC LIMIT 8\" purpose=\"Total and median waiting time per step pair across containers\""
+  },
+  "stored_error": "Parser Error: syntax error at or near \"\" purpose=\"\"",
+  "expected_purpose": "Total and median waiting time per step pair across containers"
+ },
+ {
+  "case": "C_xml_tail_noquote",
+  "input": {
+   "query": "WITH c AS (SELECT case_id, COUNT(*) AS n_events, SUM(CASE WHEN activity='Load Truck' THEN 1 ELSE 0 END) AS load_truck, MAX(CASE WHEN activity='Reschedule Container' THEN 1 ELSE 0 END) AS resched, MAX(CASE WHEN activity='Depart' THEN 1 ELSE 0 END) AS departed, MAX(CASE WHEN activity='Place in Stock' THEN 1 ELSE 0 END) AS in_stock FROM case_events_container GROUP BY case_id) SELECT COUNT(*) AS containers, SUM(CASE WHEN departed=0 THEN 1 ELSE 0 END) AS not_departed, SUM(CASE WHEN in_stock=1 THEN 1 ELSE 0 END) AS placed_in_stock, SUM(resched) AS rescheduled, SUM(CASE WHEN load_truck>6 THEN 1 ELSE 0 END) AS more_than_6_load_truck, ROUND(AVG(load_truck),2) AS avg_load_truck, ROUND(AVG(n_events),1) AS avg_events FROM c\" purpose>Break down deviating containers by outcome and repeated loading"
+  },
+  "stored_error": null,
+  "expected_purpose": "Break down deviating containers by outcome and repeated loading"
+ }
+]

@@ -49,5 +49,5 @@
 {"type":"text-delta","id":"t_1","delta":"times."}
 {"type":"text-end","id":"t_1"}
 {"type":"finish-step"}
-{"type":"data-usage","data":{"llmCalls":4,"toolCalls":3,"inputTokens":5700,"outputTokens":260,"costUsd":0.0007,"limitHit":null,"model":"anthropic/claude-haiku-5.5"}}
+{"type":"data-usage","data":{"llmCalls":4,"toolCalls":3,"inputTokens":5700,"outputTokens":260,"costUsd":0.0007,"limitHit":null,"argParseFailures":0,"argRepairs":0,"argErrors":0,"model":"anthropic/claude-haiku-5.5"}}
 {"type":"finish"}

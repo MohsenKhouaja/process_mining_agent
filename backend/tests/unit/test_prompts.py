@@ -18,3 +18,7 @@ def test_system_prompt_separates_repeated_events_from_duplicate_objects():
     assert "never multiply" in s.lower()
     assert "state the base" in s.lower() or "denominator" in s.lower()
     assert "price the problem you named" in s.lower() or "same problem you named" in s.lower()
+
+
+def test_system_prompt_keeps_the_sql_text_alone_in_query():
+    assert "`query` holds the SQL text and nothing else" in SYSTEM

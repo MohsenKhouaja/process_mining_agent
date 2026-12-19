@@ -143,3 +143,11 @@ async def test_todo_write_replaces_list_and_emits_event(ctx):
     assert ctx.events[-1]["type"] == "data-todos" and ctx.events[-1]["id"] == "todos"
     bad = await todo_write(ctx, [{"id": "1", "content": "a", "status": "in_progress"}, {"id": "2", "content": "b", "status": "in_progress"}])
     assert bad.is_error
+
+
+async def test_malformed_query_and_rejected_structure_do_not_spend_the_sql_budget(ctx):
+    r = await run_sql(ctx, 'select count(*) from events"', "x")
+    assert r.is_error and r.artifact["error"]["errorType"] == "MalformedQuery" and "LIMIT" not in r.artifact["query"]
+    assert ctx.turn["consecutive_sql_failures"] == 0
+    await run_sql(ctx, "drop table events", "bad")
+    assert ctx.turn["run_sql_calls"] == 0 and ctx.turn["consecutive_sql_failures"] == 1

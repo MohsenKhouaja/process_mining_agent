@@ -1,5 +1,5 @@
 {"type":"start","messageId":"msg_a_01"}
 {"type":"start-step"}
 {"type":"error","errorText":"The model provider is unavailable. Please retry in a moment.","code":"provider_unavailable"}
-{"type":"data-usage","data":{"llmCalls":0,"toolCalls":0,"inputTokens":0,"outputTokens":0,"costUsd":0.0,"limitHit":null,"model":"anthropic/claude-haiku-5.5"}}
+{"type":"data-usage","data":{"llmCalls":0,"toolCalls":0,"inputTokens":0,"outputTokens":0,"costUsd":0.0,"limitHit":null,"argParseFailures":0,"argRepairs":0,"argErrors":0,"model":"anthropic/claude-haiku-5.5"}}
 {"type":"finish"}
