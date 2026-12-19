@@ -13,8 +13,7 @@ Region **us-east-1**, AWS account on the Free plan (credits until 2027-03-18). E
 | Default subnet | `subnet-0e44f70c35d588c94` (us-east-1a) | the account's default VPC had **no subnets**, so one was created with `create-default-subnet` | free |
 | SSM parameter (SecureString) | `/observe/openrouter-api-key` | system of record for the OpenRouter key | free |
 
-No IAM roles, load balancers, NAT gateways, domains or other paid services were created. The instance cannot read SSM (no instance
-profile); the key was pushed to `/opt/observe/backend.env` (mode 600) over SSH from the SSM value. The shared secret lives in
+No load balancers, NAT gateways, domains or other paid services were created. The only IAM role is `observe-ec2-cloudwatch` (monitoring, below); it carries just `CloudWatchAgentServerPolicy`, so the instance still cannot read SSM; the key was pushed to `/opt/observe/backend.env` (mode 600) over SSH from the SSM value. The shared secret lives in
 `~/.ssh/observe-shared-secret` locally, in `/opt/observe/backend.env` on the server, and in Vercel's env vars.
 
 ## Backend on the instance
@@ -37,6 +36,21 @@ Redeploy after a code change (add `-v /opt/observe/ocel-src:/srv/ocel:ro` to `do
 rsync -az -e "ssh -i ~/.ssh/observe-ec2.pem" --exclude .venv --exclude state --exclude tests backend/ ec2-user@100.61.205.86:/opt/observe/backend/
 ssh -i ~/.ssh/observe-ec2.pem ec2-user@100.61.205.86 'cd /opt/observe/backend && docker build -t observe-backend . && docker rm -f observe; docker run -d --name observe --restart unless-stopped -p 8000:8000 --env-file /opt/observe/backend.env -v /opt/observe/datasets:/app/datasets:ro -v /opt/observe/state:/app/state observe-backend'
 ```
+
+## Monitoring and alerts (added 2026-12-19)
+
+`deploy/monitoring/setup.sh` (idempotent; `ALERT_EMAIL=... deploy/monitoring/setup.sh`) creates the SNS topic `observe-alerts` (email), the IAM role/instance profile `observe-ec2-cloudwatch`, the CloudWatch agent on the instance (memory, swap, root disk, namespace `Observe/EC2`) and six alarms, all emailing on ALARM and OK:
+
+| Alarm | Fires when |
+|---|---|
+| `observe-cpu-high` | CPU average > 80% for 15 min |
+| `observe-cpu-credits-low` | `t4g` CPU credit balance < 30 |
+| `observe-memory-high` | memory > 85% for 5 min |
+| `observe-swap-high` | swap > 50% for 5 min |
+| `observe-disk-high` | root disk > 80% |
+| `observe-status-check` | instance status check failing for 2 min |
+
+Memory, swap and disk alarms treat missing data as breaching, so a dead agent also alerts. The email subscription must be confirmed once via the link AWS sends. To remove: delete the six alarms, the SNS topic, and the role/instance profile.
 
 ## Vercel
 
