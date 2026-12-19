@@ -6,10 +6,22 @@ Next.js (App Router) + assistant-ui + shadcn/recharts. A chat over one company's
 ```bash
 npm install
 cp env.example .env.local        # point it at a running backend
-npm run dev                      # http://localhost:3000
+npm run dev                      # http://localhost:3000  (landing page; the chat is at /app)
 npm test                         # unit tests (stream adapter, chart-spec validation, formatting)
 npm run build
 ```
+
+## Routes
+
+| Route | What |
+| --- | --- |
+| `/` | Landing page (server components, static). Sections live in `src/components/landing/`. Its example charts are fixture blocks in `landing/examples.ts` (a test checks them against `contracts/fixtures`). |
+| `/app` | The chat. `/app?dataset=<id>` opens it on a company (used by the "Ask about this company" links). |
+| `/api/*` | Same-origin proxy to the backend (below). |
+
+## Conversation history
+
+The browser keeps only the ids of its own conversations (`observe-history` in localStorage: `{threads: [{threadId, datasetId}], active}`, newest first, capped at 50; the old `observe-thread` key is migrated). Titles and times come from `GET /api/threads?ids=a,b` (the server never lists other people's conversations). If that endpoint is missing (404/405) or fails, the list still works with the ids it has and no titles. "Remove from this device" only edits the local list; the server copy stays. Logic: `src/lib/history.ts`; panel: `src/components/chat/HistoryPanel.tsx` (sidebar from `lg`, native `<dialog>` drawer below).
 
 ## How it connects
 

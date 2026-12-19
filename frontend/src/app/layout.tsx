@@ -7,8 +7,8 @@ const display = Bricolage_Grotesque({ variable: "--font-display", subsets: ["lat
 const code = JetBrains_Mono({ variable: "--font-code", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Observe",
-  description: "Ask your event log where to automate and where the money leaks.",
+  title: { default: "Observe: ask your event log where the money leaks", template: "%s | Observe" },
+  description: "A demo that reads a company's event log and answers where to automate and where the money leaks, with a chart and a recommendation.",
 };
 
 const themeScript = `try{var t=localStorage.getItem("observe-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;

@@ -95,7 +95,7 @@ function Plot({ block, width }: { block: ChartBlock; width: number }) {
     const labelW = Math.min(210, Math.max(104, Math.round(width * 0.38)));
     const rowH = multi ? 46 : data.some((d) => String(d[xKey] ?? "").length > labelW / 6.2) ? 44 : 34;
     const h = Math.max(150, data.length * rowH + 16);
-    const tick = wrapTick(Math.floor((labelW - 10) / 6.3));
+    const tick = wrapTick(Math.floor((labelW - 12) / 7));
     return (
       <ChartContainer config={config} className="w-full" style={{ height: h, aspectRatio: "auto" }}>
         <BarChart data={data} layout="vertical" margin={{ left: 0, right: 58, top: 0, bottom: 0 }} barCategoryGap={multi ? "20%" : "26%"}>
