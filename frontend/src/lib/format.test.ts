@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTick, formatValue } from "./format";
+import { formatTick, formatValue, wrapLabel } from "./format";
 
 describe("formatValue", () => {
   it("formats by the spec's NumberFormat", () => {
@@ -17,4 +17,17 @@ describe("formatValue", () => {
     expect(formatTick("x".repeat(40)).length).toBe(28);
     expect(formatTick(12500, "integer")).toBe("12.5K");
   });
+});
+
+describe("wrapLabel", () => {
+  it("keeps a short label on one line", () => expect(wrapLabel("confirm order", 20)).toEqual(["confirm order"]));
+  it("wraps on word boundaries", () => expect(wrapLabel("confirm order → payment reminder", 20)).toEqual(["confirm order →", "payment reminder"]));
+  it("ends the last line with an ellipsis when text is cut", () => {
+    const l = wrapLabel("one two three four five six seven eight nine", 12, 2);
+    expect(l).toHaveLength(2);
+    expect(l[1]!.endsWith("…")).toBe(true);
+    expect(l.every((x) => x.length <= 12)).toBe(true);
+  });
+  it("hard-cuts a single long word", () => expect(wrapLabel("Supercalifragilistic", 8, 1)).toEqual(["Superca…"]));
+  it("never returns an empty array", () => expect(wrapLabel("", 10)).toEqual([""]));
 });

@@ -19,12 +19,12 @@ export function DataTable({ block, columns: given, rows: givenRows }: { block?: 
 
   return (
     <div>
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-max text-left text-sm">
-          <thead className="bg-muted/60 text-xs text-muted-foreground">
+      <div className="max-h-[22rem] overflow-auto rounded-md border" tabIndex={0} role="region" aria-label="Table, scrollable">
+        <table className="w-full min-w-max text-left text-[0.8125rem]">
+          <thead className="sticky top-0 bg-muted text-xs text-muted-foreground">
             <tr>
-              {columns.map((c) => (
-                <th key={c.key} scope="col" className="px-3 py-2 font-medium">
+              {columns.map((c, ci) => (
+                <th key={c.key} scope="col" className={`px-3 py-2 font-medium ${rows.some((r) => typeof r[c.key] === "number") && ci > 0 ? "text-right" : ""}`}>
                   {c.label}
                 </th>
               ))}
@@ -32,9 +32,9 @@ export function DataTable({ block, columns: given, rows: givenRows }: { block?: 
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={i} className="border-t">
+              <tr key={i} className="border-t transition-colors hover:bg-muted/50">
                 {columns.map((c) => (
-                  <td key={c.key} className={typeof r[c.key] === "number" ? "px-3 py-1.5 text-right font-mono tabular-nums" : "px-3 py-1.5"}>
+                  <td key={c.key} className={typeof r[c.key] === "number" ? "font-num px-3 py-1.5 text-right" : "px-3 py-1.5"}>
                     {formatValue(r[c.key], c.format)}
                   </td>
                 ))}
@@ -54,7 +54,7 @@ export function DataTable({ block, columns: given, rows: givenRows }: { block?: 
           {canExpand && (
             <button
               type="button"
-              className="rounded-md border px-2 py-0.5 text-foreground hover:bg-muted"
+              className="rounded-md border bg-card px-2.5 py-1 text-foreground transition-colors hover:bg-muted"
               onClick={() =>
                 fetchResult(threadId!, block!.spec.resultId, 200)
                   .then((p) => setAll(p.rows))

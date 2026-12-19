@@ -12,7 +12,7 @@ import { CurrentTurnContext, useRetry, useTurns } from "./context";
 
 function Markdown({ text }: { text: string }) {
   return (
-    <div className="prose-chat text-[0.97rem]">
+    <div className="prose-chat">
       <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
     </div>
   );
@@ -21,7 +21,7 @@ function Markdown({ text }: { text: string }) {
 function Todos({ turn }: { turn: AssistantTurn }) {
   if (!turn.todos?.length) return null;
   return (
-    <ul className="space-y-1 rounded-xl border bg-card/60 px-4 py-3 text-sm" aria-label="Plan">
+    <ul className="space-y-1.5 rounded-lg border border-dashed bg-muted/40 px-3.5 py-3 text-[0.8125rem]" aria-label="Plan">
       {turn.todos.map((t) => (
         <li key={t.id} className="flex items-start gap-2">
           {t.status === "completed" ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-good" aria-label="Done" /> : t.status === "in_progress" ? <CircleDot className="mt-0.5 size-4 shrink-0 text-primary" aria-label="In progress" /> : <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-label="To do" />}
@@ -43,12 +43,12 @@ function Footer({ turn }: { turn: AssistantTurn }) {
   return (
     <>
       {turn.error && (
-        <div role="alert" className="flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm">
+        <div role="alert" className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm">
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
           <div className="flex-1">
             <p>{ERROR_TEXT[turn.error.code ?? ""] ?? turn.error.errorText}</p>
             {canRetry && turn.error.code !== "budget_exhausted" && (
-              <button type="button" onClick={retry} className="mt-2 inline-flex items-center gap-1.5 rounded-lg border bg-card px-2.5 py-1 text-xs font-medium hover:bg-muted">
+              <button type="button" onClick={retry} className="mt-2.5 inline-flex h-8 items-center gap-1.5 rounded-md border bg-card px-3 text-xs font-medium transition-colors hover:bg-muted">
                 <RotateCw className="size-3.5" aria-hidden /> Retry
               </button>
             )}
@@ -66,12 +66,17 @@ function AssistantMessage() {
   if (!turn) return null;
   const empty = turn.parts.length === 0 && !turn.error && !turn.done;
   return (
-    <MessagePrimitive.Root className="space-y-3 py-3" data-role="assistant">
+    <MessagePrimitive.Root className="space-y-3 py-4" data-role="assistant">
       <CurrentTurnContext.Provider value={turn}>
         <Todos turn={turn} />
         {empty && (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-            <span className="size-2 animate-pulse rounded-full bg-primary" aria-hidden /> Thinking…
+          <p className="flex items-center gap-2.5 text-sm text-muted-foreground" role="status">
+            <span className="dots" aria-hidden>
+              <span />
+              <span />
+              <span />
+            </span>
+            Thinking
           </p>
         )}
         <MessagePrimitive.Parts components={{ Text: ({ text }) => <Markdown text={text} />, tools: { Fallback: ({ toolCallId }) => <ToolStep toolCallId={toolCallId} /> } }} />
@@ -83,8 +88,8 @@ function AssistantMessage() {
 
 function UserMessage() {
   return (
-    <MessagePrimitive.Root className="flex justify-end py-3" data-role="user">
-      <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-[0.97rem] text-primary-foreground">
+    <MessagePrimitive.Root className="flex justify-end pb-1 pt-6 first:pt-2" data-role="user">
+      <div className="max-w-[88%] rounded-xl rounded-br-sm bg-primary px-4 py-2.5 text-[0.97rem] leading-relaxed text-primary-foreground sm:max-w-[80%]">
         <MessagePrimitive.Parts components={{ Text: ({ text }) => <p className="whitespace-pre-wrap">{text}</p> }} />
       </div>
     </MessagePrimitive.Root>
@@ -95,11 +100,11 @@ export function Thread({ chat }: { chat: ChatState }) {
   return (
     <ThreadPrimitive.Root className="flex min-h-0 flex-1 flex-col">
       <ThreadPrimitive.Viewport className="min-h-0 flex-1 overflow-y-auto scroll-smooth">
-        <div className="mx-auto w-full max-w-3xl px-4 pb-6 pt-4">
+        <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-4 sm:px-6">
           <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
         </div>
       </ThreadPrimitive.Viewport>
-      <div className="px-4 pb-4 pt-2">
+      <div className="shrink-0 border-t bg-background/90 px-4 pb-3 pt-3 backdrop-blur sm:px-6">
         <Composer chat={chat} />
       </div>
     </ThreadPrimitive.Root>

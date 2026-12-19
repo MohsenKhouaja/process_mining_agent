@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { DatasetList, type Dataset } from "./wire/schema";
 import type { StoredMessage } from "./wire/reducer";
 
@@ -60,4 +61,34 @@ export async function openChat(threadId: string, datasetId: string, id: string, 
   });
   if (!r.ok || !r.body) throw await failure(r);
   return r;
+}
+
+export const ThreadSummary = z.object({
+  threadId: z.string(),
+  datasetId: z.string(),
+  createdAt: z.union([z.string(), z.number()]).nullish(),
+  updatedAt: z.union([z.string(), z.number()]).nullish(),
+  title: z.string().nullish(),
+  messageCount: z.number().nullish(),
+});
+export type ThreadSummary = z.infer<typeof ThreadSummary>;
+
+/**
+ * Summaries for exactly these conversation ids (the server cannot list anyone else's).
+ * Returns null when the endpoint is missing or unusable (404/405, network, bad body), so callers show an empty history instead of failing.
+ */
+export async function fetchThreadSummaries(ids: string[]): Promise<ThreadSummary[] | null> {
+  if (ids.length === 0) return [];
+  try {
+    const r = await fetch(`/api/threads?ids=${ids.slice(0, 50).map(encodeURIComponent).join(",")}`);
+    if (!r.ok) return null;
+    const parsed = z.object({ threads: z.array(z.unknown()) }).safeParse(await r.json());
+    if (!parsed.success) return null;
+    return parsed.data.threads.flatMap((t) => {
+      const p = ThreadSummary.safeParse(t);
+      return p.success ? [p.data] : [];
+    });
+  } catch {
+    return null;
+  }
 }

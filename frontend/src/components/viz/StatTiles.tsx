@@ -3,23 +3,23 @@ import { cn } from "@/lib/utils";
 import type { ChartBlock } from "@/lib/wire/schema";
 
 const LINE_LABEL = { labor: "Labor", cash: "Cash", count: "Count", time: "Time" } as const;
-const LINE_DOT = { labor: "bg-chart-1", cash: "bg-chart-3", count: "bg-muted-foreground", time: "bg-chart-2" } as const;
+// Left rule colour = which lever the number belongs to. Labor and cash are never added together.
+const LINE_RULE = { labor: "border-l-chart-1", cash: "border-l-chart-3", count: "border-l-muted-foreground/50", time: "border-l-chart-2" } as const;
 
 export function StatTiles({ block }: { block: ChartBlock }) {
   const row = block.data[0] ?? {};
   const tiles = block.spec.tiles ?? [];
   return (
-    <dl className={cn("grid gap-3", tiles.length >= 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2")}>
+    <dl className={cn("grid gap-x-6 gap-y-5", tiles.length >= 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2")}>
       {tiles.map((t) => (
-        <div key={t.valueKey} className="rounded-lg border bg-background/60 px-4 py-3">
-          <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            {t.line && <i className={cn("inline-block size-2 rounded-full", LINE_DOT[t.line])} aria-hidden />}
-            <span>{t.label}</span>
+        <div key={t.valueKey} className={cn("min-w-0 border-l-2 pl-3.5", t.line ? LINE_RULE[t.line] : "border-l-border")}>
+          <dt className="text-[0.8125rem] leading-snug text-muted-foreground">
+            {t.label}
             {t.line && <span className="sr-only"> ({LINE_LABEL[t.line]})</span>}
           </dt>
-          <dd className="mt-1 font-heading text-2xl font-semibold tabular-nums tracking-tight">
+          <dd className="font-num mt-1 font-heading text-[1.75rem] font-semibold leading-none tracking-tight sm:text-[2rem]">
             {formatValue(row[t.valueKey], t.format)}
-            {t.unit && <span className="ml-1 text-sm font-normal text-muted-foreground">{t.unit}</span>}
+            {t.unit && <span className="ml-1 font-sans text-sm font-normal tracking-normal text-muted-foreground">{t.unit}</span>}
           </dd>
         </div>
       ))}
