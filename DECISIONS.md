@@ -11,3 +11,8 @@
 - BPIC17 trim: key the 1-in-30 sample on the event attribute `case` (the application name), plus one whole extra case to make sure the rare 26th activity appears. Result: 40,815 events, 1,065 applications, all 26 activities. Case notion `application` is derived from that attribute (`case_types.from_attribute`). Reason: Offer and Workflow events do not link to Application objects.
 - BPIC19 keeps both `po_item` (default, the original XES case) and `po` as case types. Reason: line-item flow is the natural unit; PO is the money owner.
 - Backend pins `duckdb==1.5.6`, the version inside mcp-server-motherduck 1.1.1. Reason: a file written by DuckDB 2.x (storage v69) is unreadable by the MCP (max v68); verified by running it.
+- Taxonomy digest goes into the system prompt every turn (no `taxonomy_digest_sent` flag): simpler, cached by the provider.
+- `cost_model` has no `filter_sql` parameter (skipped; assumptions + activity lists cover the demo questions).
+- UI message parts are stored in our own sqlite as `{type:"tool", toolCallId, toolName, input, output|errorText, state}`.
+- MotherDuck servers start lazily per dataset (memory on a 2 GB instance); pm4py + first dataset start eagerly.
+- Fixture resultIds are deterministic and normalised so contract fixtures regenerate byte-identically.
