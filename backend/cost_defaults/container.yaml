@@ -1,0 +1,12 @@
+currency: "currency units"
+exception_rate: 0.2
+fallback: {role: "Logistics coordinator", minutes: 3}
+roles: {"Logistics coordinator": 48, "Yard operator": 34, "Planner": 55}
+activities:
+  "Register Customer Order": {role: "Logistics coordinator", minutes: 6}
+  "Create Transport Document": {role: "Logistics coordinator", minutes: 8}
+  "Book Vehicles": {role: "Planner", minutes: 12}
+  "Order Empty Containers": {role: "Logistics coordinator", minutes: 5}
+  "Reschedule Container": {role: "Planner", minutes: 15}
+  "Weigh": {role: "Yard operator", minutes: 3}
+  "Place in Stock": {role: "Yard operator", minutes: 4}

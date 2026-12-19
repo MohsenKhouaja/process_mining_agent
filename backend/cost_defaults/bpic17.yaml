@@ -1,0 +1,12 @@
+currency: "currency units"
+exception_rate: 0.2
+fallback: {role: "Loan officer", minutes: 3}
+roles: {"Loan officer": 48, "Underwriter": 65, "Call agent": 36}
+activities:
+  "W_Call incomplete files": {role: "Call agent", minutes: 10}
+  "W_Call after offers": {role: "Call agent", minutes: 10}
+  "W_Validate application": {role: "Underwriter", minutes: 25}
+  "W_Complete application": {role: "Loan officer", minutes: 15}
+  "W_Assess potential fraud": {role: "Underwriter", minutes: 30}
+  "W_Handle leads": {role: "Loan officer", minutes: 8}
+  "O_Create Offer": {role: "Loan officer", minutes: 12}

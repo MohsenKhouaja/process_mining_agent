@@ -1,0 +1,16 @@
+currency: "currency units"
+exception_rate: 0.15
+fallback: {role: "Operations clerk", minutes: 2}
+roles: {"AR clerk": 45, "Sales representative": 55, "Warehouse clerk": 30, "Shipping clerk": 32, "Operations clerk": 35, "Buyer": 50}
+activities:
+  "payment reminder": {role: "AR clerk", minutes: 6}
+  "pay order": {role: "AR clerk", minutes: 3}
+  "confirm order": {role: "Sales representative", minutes: 4}
+  "place order": {role: "Sales representative", minutes: 3}
+  "pick item": {role: "Warehouse clerk", minutes: 2}
+  "item out of stock": {role: "Warehouse clerk", minutes: 5}
+  "reorder item": {role: "Buyer", minutes: 8}
+  "create package": {role: "Warehouse clerk", minutes: 4}
+  "send package": {role: "Shipping clerk", minutes: 3}
+  "failed delivery": {role: "Shipping clerk", minutes: 12}
+  "package delivered": {role: "Shipping clerk", minutes: 0}

@@ -1,0 +1,186 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-code);
+  --font-heading: var(--font-display);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --color-signal-soft: var(--signal-soft);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Direction: a ledger for process data. Cool paper, ink-navy text and buttons, one signal orange reserved for "this is where it leaks".
+   Data colours come from the validated categorical palette (--chart-1..5); the signal orange is chart slot 2's hue, used as a mark, never as body text. */
+:root {
+  --background: oklch(0.982 0.005 250);
+  --foreground: oklch(0.21 0.03 262);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.03 262);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.03 262);
+  --primary: oklch(0.27 0.055 262);
+  --primary-foreground: oklch(0.985 0.004 250);
+  --secondary: oklch(0.955 0.01 250);
+  --secondary-foreground: oklch(0.27 0.04 262);
+  --muted: oklch(0.953 0.008 250);
+  --muted-foreground: oklch(0.46 0.025 258);
+  --accent: oklch(0.95 0.02 255);
+  --accent-foreground: oklch(0.27 0.05 262);
+  --destructive: oklch(0.52 0.2 27);
+  --border: oklch(0.905 0.01 252);
+  --input: oklch(0.87 0.012 252);
+  --ring: oklch(0.55 0.17 258);
+  /* categorical slots 1-5 (validated: CVD dE >= 11, contrast relief via direct labels + table view) */
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-grid: oklch(0.92 0.008 252);
+  --good: oklch(0.5 0.13 155);
+  --warn: oklch(0.58 0.13 70);
+  --signal: #f47230;
+  --signal-ink: oklch(0.5 0.15 45);
+  --signal-soft: oklch(0.955 0.035 58);
+  --paper-line: oklch(0.9 0.01 252 / 0.7);
+  --radius: 0.5rem;
+  --sidebar: oklch(0.97 0.006 250);
+  --sidebar-foreground: oklch(0.21 0.03 262);
+  --sidebar-primary: oklch(0.27 0.055 262);
+  --sidebar-primary-foreground: oklch(0.985 0.004 250);
+  --sidebar-accent: oklch(0.95 0.02 255);
+  --sidebar-accent-foreground: oklch(0.27 0.05 262);
+  --sidebar-border: oklch(0.905 0.01 252);
+  --sidebar-ring: oklch(0.55 0.17 258);
+}
+
+.dark {
+  --background: oklch(0.165 0.022 262);
+  --foreground: oklch(0.95 0.006 250);
+  --card: oklch(0.205 0.025 262);
+  --card-foreground: oklch(0.95 0.006 250);
+  --popover: oklch(0.23 0.027 262);
+  --popover-foreground: oklch(0.95 0.006 250);
+  --primary: oklch(0.94 0.012 250);
+  --primary-foreground: oklch(0.2 0.035 262);
+  --secondary: oklch(0.265 0.027 262);
+  --secondary-foreground: oklch(0.95 0.006 250);
+  --muted: oklch(0.245 0.025 262);
+  --muted-foreground: oklch(0.73 0.02 255);
+  --accent: oklch(0.29 0.035 262);
+  --accent-foreground: oklch(0.95 0.006 250);
+  --destructive: oklch(0.72 0.17 24);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.72 0.13 255);
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-grid: oklch(1 0 0 / 8%);
+  --good: oklch(0.75 0.15 155);
+  --warn: oklch(0.82 0.14 80);
+  --signal: #ee7a3a;
+  --signal-ink: oklch(0.8 0.12 55);
+  --signal-soft: oklch(0.3 0.05 45);
+  --paper-line: oklch(1 0 0 / 0.05);
+  --sidebar: oklch(0.205 0.025 262);
+  --sidebar-foreground: oklch(0.95 0.006 250);
+  --sidebar-primary: oklch(0.94 0.012 250);
+  --sidebar-primary-foreground: oklch(0.2 0.035 262);
+  --sidebar-accent: oklch(0.29 0.035 262);
+  --sidebar-accent-foreground: oklch(0.95 0.006 250);
+  --sidebar-border: oklch(1 0 0 / 11%);
+  --sidebar-ring: oklch(0.72 0.13 255);
+}
+
+@layer base {
+  * { @apply border-border; }
+  html { @apply font-sans; height: 100%; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-background text-foreground; min-height: 100%; font-feature-settings: "cv11" 1; text-rendering: optimizeLegibility; }
+  h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; letter-spacing: -0.02em; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: color-mix(in oklch, var(--signal) 30%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
+/* Ruled-ledger backdrop: faint horizontal lines at a fixed rhythm, fading out downward. Decorative only. */
+.ledger-bg {
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--paper-line) 31px, var(--paper-line) 32px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
+}
+
+.eyebrow { font-family: var(--font-code); font-size: 0.75rem; line-height: 1rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.font-num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+
+@keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+.dots span { display: inline-block; width: 5px; height: 5px; border-radius: 9999px; background: currentColor; animation: blink 1.2s infinite; }
+.dots span:nth-child(2) { animation-delay: 0.15s; }
+.dots span:nth-child(3) { animation-delay: 0.3s; }
+
+/* Chat answer typography */
+.prose-chat { font-size: 1rem; line-height: 1.7; color: var(--foreground); max-width: 68ch; }
+.prose-chat > :last-child { margin-bottom: 0; }
+.prose-chat p { margin: 0 0 0.9em; }
+.prose-chat ul, .prose-chat ol { margin: 0 0 0.9em 1.2em; padding: 0; }
+.prose-chat ul { list-style: disc; } .prose-chat ol { list-style: decimal; }
+.prose-chat li { margin: 0.3em 0; padding-left: 0.2em; }
+.prose-chat li::marker { color: var(--muted-foreground); }
+.prose-chat strong { font-weight: 650; }
+.prose-chat a { color: var(--ring); text-decoration: underline; text-underline-offset: 3px; }
+.prose-chat table { border-collapse: collapse; margin: 0 0 0.9em; font-size: 0.875rem; display: block; overflow-x: auto; max-width: 100%; }
+.prose-chat th { font-weight: 600; font-size: 0.8125rem; color: var(--muted-foreground); }
+.prose-chat th, .prose-chat td { border-bottom: 1px solid var(--border); padding: 0.4em 1em 0.4em 0; text-align: left; vertical-align: top; }
+.prose-chat code { font-family: var(--font-code); font-size: 0.85em; background: var(--muted); padding: 0.12em 0.4em; border-radius: 0.3em; }
+.prose-chat h1, .prose-chat h2, .prose-chat h3 { font-size: 1.0625rem; font-weight: 650; margin: 1.3em 0 0.45em; letter-spacing: -0.01em; }
+.prose-chat blockquote { margin: 0 0 0.9em; padding-left: 1em; border-left: 3px solid var(--signal); color: var(--muted-foreground); }

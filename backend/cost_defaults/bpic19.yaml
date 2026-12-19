@@ -1,0 +1,11 @@
+currency: "currency units"
+exception_rate: 0.2
+fallback: {role: "Purchasing clerk", minutes: 3}
+roles: {"Purchasing clerk": 40, "AP clerk": 42, "Buyer": 55}
+activities:
+  "Create Purchase Order Item": {role: "Buyer", minutes: 8}
+  "Record Invoice Receipt": {role: "AP clerk", minutes: 6}
+  "Clear Invoice": {role: "AP clerk", minutes: 4}
+  "Remove Payment Block": {role: "AP clerk", minutes: 10}
+  "Change Price": {role: "Buyer", minutes: 10}
+  "Change Quantity": {role: "Buyer", minutes: 8}

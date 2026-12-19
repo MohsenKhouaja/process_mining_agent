@@ -1,0 +1,57 @@
+{"type":"start","messageId":"msg_a_01"}
+{"type":"start-step"}
+{"type":"tool-input-start","toolCallId":"call_1","toolName":"run_analysis"}
+{"type":"tool-input-delta","toolCallId":"call_1","inputTextDelta":"{\"analysis\": \"bottlenecks\", \"object_type\": \""}
+{"type":"tool-input-delta","toolCallId":"call_1","inputTextDelta":"orders\", \"params\": {\"min_support\": 1000000}}"}
+{"type":"tool-input-available","toolCallId":"call_1","toolName":"run_analysis","input":{"analysis":"bottlenecks","object_type":"orders","params":{"min_support":1000000}}}
+{"type":"finish-step"}
+{"type":"data-status","data":{"toolCallId":"call_1","phase":"running_analysis","message":"Running bottlenecks…"},"transient":true}
+{"type":"tool-output-available","toolCallId":"call_1","output":{"kind":"analysis","analysis":"bottlenecks","objectType":"orders","unitLabel":"per order","engine":"sql","blocks":[{"spec":{"type":"hbar","title":"Longest waits between steps (order)","resultId":"r_0000000000","caption":"Mean wait between consecutive steps, per order. n = transitions observed; edges with n < 1000000 hidden.","xKey":"transition","series":[{"key":"days","label":"Mean wait (days)","format":"days1"}]},"status":"empty","data":[],"emptyReason":"No transitions with n ≥ 1000000.","overflow":null}]}}
+{"type":"start-step"}
+{"type":"tool-input-start","toolCallId":"call_2","toolName":"run_sql"}
+{"type":"tool-input-delta","toolCallId":"call_2","inputTextDelta":"{\"query\": \"select activity, count(*) as n from events group "}
+{"type":"tool-input-delta","toolCallId":"call_2","inputTextDelta":"by all order by activity\", \"purpose\": \"Events per activity\"}"}
+{"type":"tool-input-available","toolCallId":"call_2","toolName":"run_sql","input":{"query":"select activity, count(*) as n from events group by all order by activity","purpose":"Events per activity"}}
+{"type":"finish-step"}
+{"type":"data-status","data":{"toolCallId":"call_2","phase":"validating_sql","message":"Checking the query…"},"transient":true}
+{"type":"data-status","data":{"toolCallId":"call_2","phase":"explaining_sql","message":"Checking the query against the schema…"},"transient":true}
+{"type":"data-status","data":{"toolCallId":"call_2","phase":"running_sql","message":"Running the query…"},"transient":true}
+{"type":"tool-output-available","toolCallId":"call_2","output":{"kind":"sql","status":"ok","purpose":"Events per activity","query":"select activity, count(*) as n from events group by all order by activity\nLIMIT 500","resultId":"r_0000000001","columns":[{"key":"activity","type":"VARCHAR"},{"key":"n","type":"BIGINT"}],"rowCount":11,"total":11,"totalIsLowerBound":false,"preview":[{"activity":"confirm order","n":2000},{"activity":"create package","n":1128},{"activity":"failed delivery","n":311},{"activity":"item out of stock","n":1544},{"activity":"package delivered","n":1128},{"activity":"pay order","n":2000},{"activity":"payment reminder","n":566},{"activity":"pick item","n":7659},{"activity":"place order","n":2000},{"activity":"reorder item","n":1544},{"activity":"send package","n":1128}],"warnings":[],"elapsedMs":0}}
+{"type":"start-step"}
+{"type":"tool-input-start","toolCallId":"call_3","toolName":"render_chart"}
+{"type":"tool-input-delta","toolCallId":"call_3","inputTextDelta":"{\"type\": \"bar\", \"title\": \"Cost per activity\", \"resultId\": \"r_00000000"}
+{"type":"tool-input-delta","toolCallId":"call_3","inputTextDelta":"04\", \"xKey\": \"activity\", \"series\": [{\"key\": \"cost\", \"label\": \"Cost\"}]}"}
+{"type":"tool-input-available","toolCallId":"call_3","toolName":"render_chart","input":{"type":"bar","title":"Cost per activity","resultId":"r_0000000001","xKey":"activity","series":[{"key":"cost","label":"Cost"}]}}
+{"type":"finish-step"}
+{"type":"tool-output-available","toolCallId":"call_3","output":{"kind":"chart","block":{"spec":{"type":"bar","title":"Cost per activity","resultId":"r_0000000001","xKey":"activity","series":[{"key":"cost","label":"Cost"}]},"status":"invalid","data":[],"invalidReason":"key 'cost' not in result columns (activity, n)","overflow":null}}}
+{"type":"start-step"}
+{"type":"text-start","id":"t_1"}
+{"type":"text-delta","id":"t_1","delta":"No "}
+{"type":"text-delta","id":"t_1","delta":"step "}
+{"type":"text-delta","id":"t_1","delta":"pair "}
+{"type":"text-delta","id":"t_1","delta":"has "}
+{"type":"text-delta","id":"t_1","delta":"a "}
+{"type":"text-delta","id":"t_1","delta":"million "}
+{"type":"text-delta","id":"t_1","delta":"observations, "}
+{"type":"text-delta","id":"t_1","delta":"so "}
+{"type":"text-delta","id":"t_1","delta":"there "}
+{"type":"text-delta","id":"t_1","delta":"is "}
+{"type":"text-delta","id":"t_1","delta":"nothing "}
+{"type":"text-delta","id":"t_1","delta":"to "}
+{"type":"text-delta","id":"t_1","delta":"rank; "}
+{"type":"text-delta","id":"t_1","delta":"I "}
+{"type":"text-delta","id":"t_1","delta":"could "}
+{"type":"text-delta","id":"t_1","delta":"not "}
+{"type":"text-delta","id":"t_1","delta":"chart "}
+{"type":"text-delta","id":"t_1","delta":"cost "}
+{"type":"text-delta","id":"t_1","delta":"because "}
+{"type":"text-delta","id":"t_1","delta":"the "}
+{"type":"text-delta","id":"t_1","delta":"log "}
+{"type":"text-delta","id":"t_1","delta":"has "}
+{"type":"text-delta","id":"t_1","delta":"no "}
+{"type":"text-delta","id":"t_1","delta":"cost "}
+{"type":"text-delta","id":"t_1","delta":"column."}
+{"type":"text-end","id":"t_1"}
+{"type":"finish-step"}
+{"type":"data-usage","data":{"llmCalls":4,"toolCalls":3,"inputTokens":5700,"outputTokens":260,"costUsd":0.0007,"limitHit":null,"model":"anthropic/claude-haiku-5.5"}}
+{"type":"finish"}

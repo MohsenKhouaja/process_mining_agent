@@ -1,0 +1,129 @@
+{
+  "dataset": "om",
+  "spent_usd": 0.013846,
+  "results": [
+    {
+      "id": "q1_opportunity",
+      "status": "PASS",
+      "fails": [],
+      "tools": [
+        "run_analysis",
+        "run_sql",
+        "get_schema",
+        "run_sql",
+        "run_sql",
+        "run_sql",
+        "run_sql"
+      ],
+      "usage": {
+        "llmCalls": 8,
+        "toolCalls": 7,
+        "inputTokens": 60242,
+        "outputTokens": 5062,
+        "costUsd": 0.005298,
+        "limitHit": null,
+        "model": "anthropic/claude-haiku-5.5"
+      },
+      "answer": "**The best opportunity is the stock-out-to-reorder step: have the system trigger replenishment automatically when an item goes out of stock.** Today that step waits on people, and the item sits idle for weeks.\n\n**What the log shows (per item, 7,659 items):**\n- **1,544 items (about 20%) hit \"item out of stock.\"** Every one of them was reordered and eventually picked, so this is a systematic gap, not a rare exception.\n- **About 2 days pass before the reorder is placed** (average 2.06 days from stock-out to reorder).\n- **About 9.4 days pass from reorder to pick** (average; median 7.0 days). Most of that time is waiting for supply, not for warehouse work.\n- **Those items represent about 949,000 currency units of product value** (sum of item prices, each item counted once). This is the working capital tied up in orders that cannot ship while the item is missing.\n\n**Why I chose this over the others:** The longest waits in the process are payment-related: about 14 days from delivery to a payment reminder, and about 20 days between reminders on the same order. Those are real, but they are downstream of how the business collects cash. Reducing the stock-out gap is the upstream fix, and it is the one that lets orders ship and get paid on time.\n\n**What to automate:** Trigger the reorder automatically when stock hits zero, with a rule for when a person should review it (for example, high-value items or unusual supplier lead times). Your team still decides supplier choice and order quantities.\n\n**What I can't size yet:** The log has no handling-time or staff-cost data, so I have not put a labour figure on this. The 2-day reorder gap is the part automation should remove fully. The 9.4-day supply wait depends on suppliers, so automation only shortens it if the reorder itself is the bottleneck, which I can't confirm from the log. Finance or operations should confirm the supplier lead times before you commit to a target."
+    },
+    {
+      "id": "q2_standard_path",
+      "status": "PASS",
+      "fails": [],
+      "tools": [
+        "run_analysis",
+        "get_schema",
+        "get_schema",
+        "run_analysis",
+        "run_sql",
+        "run_sql"
+      ],
+      "usage": {
+        "llmCalls": 7,
+        "toolCalls": 6,
+        "inputTokens": 46855,
+        "outputTokens": 3778,
+        "costUsd": 0.003318,
+        "limitHit": null,
+        "model": "anthropic/claude-haiku-5.5"
+      },
+      "answer": "**Short answer: about 1 in 5 orders leaves the standard path, and the cost is slow cash, not lost revenue.**\n\n**Orders (the right unit for payment questions):**\n- 443 of 2,000 orders (22.1%) needed a payment reminder before they were paid. Every deviation in the order log is a reminder, so this is the only off-path pattern at order level.\n- Those orders are worth 1.03M currency units, or 21.7% of the 4.76M total order value.\n- Every order in the log was eventually paid. The leak is timing: reminded orders took a median of 26 days from confirmation to payment, against 5 days for the rest (averages: 31.5 vs 6.1 days).\n\n**Items (the right unit for fulfilment):**\n- 84.5% of items are off the most common item path, but that figure is inflated by stock issues. 1,544 of 7,659 items (20.2%) hit \"item out of stock\" and then went through \"reorder item.\" Items are not a like-for-like comparison here, so I would not quote 84.5% as a deviation rate.\n\n**What it costs:**\n- I can prove the 1.03M currency units sitting in reminder-delayed orders and the roughly 20 extra days each one waits. I cannot price that delay honestly, because the log has no cost-of-capital or financing rate. Converting it to money needs your finance team's rate. For scale only: at an illustrative 8% annual rate, carrying 1.03M for 20 extra days costs about 4.5k currency units. Treat that as a placeholder, not an estimate.\n- The log has no effort or cost data for sending reminders, so I cannot size the staff time behind them.\n\n**What to do next:**\n- Your team decides the collection policy, but the data points to two levers: confirm payment terms or send a first reminder earlier to shorten the 26-day tail, and reduce stock-outs, which trigger the item reorder loop.\n- If you want a number to defend, give me your cost of capital and I will size the cash freed by cutting the reminder tail (via `cost_model`)."
+    },
+    {
+      "id": "q3_bottleneck",
+      "status": "PASS",
+      "fails": [],
+      "tools": [
+        "run_analysis"
+      ],
+      "usage": {
+        "llmCalls": 2,
+        "toolCalls": 1,
+        "inputTokens": 10953,
+        "outputTokens": 1386,
+        "costUsd": 0.000858,
+        "limitHit": null,
+        "model": "anthropic/claude-haiku-5.5"
+      },
+      "answer": "**Short answer:** The longest waits sit around payment reminders and restocking. The biggest pool of stuck time is the gap between delivery and the payment reminder. These figures are per item (one order contains several items).\n\n**Where the time goes**\n\n- **Delivered, then chased for payment.** Items wait about 14 days between \"package delivered\" and \"payment reminder\" (1,606 transitions). That is the largest pool of waiting time, roughly 22,000 item-days. Customers appear to be paying late, and the business only notices after delivery.\n- **Reminder to reminder.** Items wait about 20 days between one payment reminder and the next (468 transitions, roughly 9,400 item-days). Follow-up is slow or repeated, and nothing closes the loop.\n- **Reminder to payment.** Once a reminder is sent, items wait about 5.7 days until the order is paid (1,669 transitions, roughly 9,500 item-days). The reminder works, but only after a long delay.\n- **Restocking.** When an item is out of stock and reordered, it waits about 6.5 days before it is picked (879 transitions, roughly 5,700 item-days). The workaround is that the item is ordered again and sits until stock arrives.\n- **Confirmed, then reminded.** Orders wait about 20 days from confirmation to a reminder, but this rests on only 30 transitions, so treat it as a signal to check rather than a fact.\n\n**What this means**\n\nPayment collection is the main leak. Most of the stuck time comes after goods have already shipped, so cash is tied up in delivered orders. Restocking delays are the second leak and affect fulfilment speed.\n\nThese item-day totals add up waits across every step, so they show where time accumulates, not how many unique days are lost. They are not a cash figure. Converting them to money would need order values, which I can size with `orders` if you want that.\n\n**Suggested next step:** Look at whether customers who receive a reminder pay late for a specific reason, such as invoice terms or delivery failures. Your finance team decides whether to change terms or reminder timing. I can also break the reminder wait down by customer if you want to see whether it is concentrated in a few accounts."
+    },
+    {
+      "id": "q4_rework",
+      "status": "PASS",
+      "fails": [],
+      "tools": [
+        "run_analysis"
+      ],
+      "usage": {
+        "llmCalls": 2,
+        "toolCalls": 1,
+        "inputTokens": 10792,
+        "outputTokens": 873,
+        "costUsd": 0.000585,
+        "limitHit": null,
+        "model": "anthropic/claude-haiku-5.5"
+      },
+      "answer": "Two places stand out, and both are repeat work caused by something failing the first time.\n\n**1. Failed deliveries are re-attempted.** Across 468 items, there were 654 extra failed-delivery events, so a single item can fail delivery several times before it gets through. This is the costliest repeat, because each attempt means another pick, pack, and shipment. The log does not record why deliveries fail (wrong address, no one home, refused), so the root cause is unknown from this data. Check the failure reasons in your delivery system before deciding on a fix.\n\n**2. Payment reminders are sent more than once.** This adds 501 extra reminders across 404 items. Repeat reminders usually mean the customer has not paid after the first request, so the same chase is repeated by hand. Your team decides whether that is a collections-policy issue, a payment-method issue, or a billing-accuracy issue.\n\n**Scale:** 848 of 7,659 items (11.1%) have at least one repeated step. Most of the repetition is in these two steps.\n\n**Caveats:**\n- The counts are per item, not per order or package. A reminder or failed delivery attached to a multi-item order may be counted once per item, so the \"extra\" numbers may overstate the number of separate events. I can recount these at the order level for payment reminders, or at the package level for failed deliveries, if you want exact counts for those.\n- I have not costed this. Doing so needs handling minutes and wage rates, which I can model with you if you give me those figures.\n\n**Suggested next step:** start with failed deliveries. It is the bigger repeat, and it also drives extra picking and shipping cost. Pull the failure reasons for the 311 failed-delivery events to see whether one fixable cause (for example, address validation at checkout) accounts for most of them."
+    },
+    {
+      "id": "q5_resources",
+      "status": "PASS",
+      "fails": [],
+      "tools": [
+        "run_analysis"
+      ],
+      "usage": {
+        "llmCalls": 2,
+        "toolCalls": 1,
+        "inputTokens": 11064,
+        "outputTokens": 1060,
+        "costUsd": 0.000706,
+        "limitHit": null,
+        "model": "anthropic/claude-haiku-5.5"
+      },
+      "answer": "**Short answer:** the work is spread fairly evenly across the team, and no single person is a bottleneck. Handovers are concentrated in a few person-to-person pairs.\n\n**Who carries the load**\n- Workload is split by role: Warehousing accounts for about 18,400 event-touches, Shipment about 17,300, and Sales about 7,700.\n- The busiest person, Eduardo Goulart Rocha, handles about 7% of attributed work. The eight people shown range from roughly 2,700 to 3,100 each. That is a balanced load, so reassigning one person would not fix a bottleneck.\n- These counts are per item. One event can touch several items in an order, so they measure effort spread across items, not unique events.\n\n**Where the handovers are**\n- The busiest handoffs are Marco Pegoraro \u2192 Alessandro Berti (251), Christine von Dobbert \u2192 Mahsa Bafrani (243), Detlef Wetzeler \u2192 Gyunam Park (232), Christine von Dobbert \u2192 Benedikt Knopp (228), and Detlef Wetzeler \u2192 Majid Rafiei (221).\n- Christine von Dobbert and Detlef Wetzeler each appear in two of the top five. Those two are the likeliest hubs to check if you want to speed up hand-offs. Your team decides whether that is a staffing or a process question.\n- Handover counts show where work changes hands, not whether it waits. To find delays, I can measure the wait time at each handoff.\n\n**Gaps in the data**\n- Only about 71% of events in this view name a resource. The unattributed share is a blind spot, so these shares describe only the attributed part of the log.\n- The employee list has 18 people, but this result shows only the top eight by load. I can pull the full list if you need it."
+    },
+    {
+      "id": "q6_money",
+      "status": "PASS",
+      "fails": [],
+      "tools": [
+        "run_analysis",
+        "get_schema",
+        "run_sql",
+        "run_sql",
+        "run_sql"
+      ],
+      "usage": {
+        "llmCalls": 6,
+        "toolCalls": 5,
+        "inputTokens": 40984,
+        "outputTokens": 3550,
+        "costUsd": 0.003081,
+        "limitHit": null,
+        "model": "anthropic/claude-haiku-5.5"
+      },
+      "answer": "**The top problem is late customer payment that needs chasing.** It is not a loss of money, but it ties up cash.\n\n- **443 of 2,000 orders (22%) needed a payment reminder.** Those orders are worth about 1.03M currency units of the 4.76M total order value.\n- **Those orders take about 25 days longer to pay.** Reminded orders were paid on average 32.7 days after placement (median 27). Orders without a reminder took 7.4 days (median 6).\n- **The reminder cycle is slow.** Once a reminder is sent, the next step follows about 5.7 days later on average. Repeat reminders come about 20 days apart. The longest gap in the log is after package delivery, about 14 days until the first reminder. Customers are receiving the goods and paying late, and the team only chases after the wait.\n- **Every order in the log was eventually paid.** So the leak is delay, not write-off. I found no evidence of unpaid balances in this data.\n\n**Rough cost (conservative, assumption-driven):** holding the extra 25 days of cash on about 1.03M currency units, at an assumed 8% annual cost of capital, is roughly 5,700 currency units over the 14-month window. That is a small figure because the money is eventually collected. Please swap in your real cost of capital. I have not costed staff time for the reminders, because the log has no handling minutes. Finance or your collections team can size that.\n\n**Recommendation:** Your team should decide whether to tighten payment terms or send the first reminder sooner for the customers who pay late. A reasonable first test is to move the first reminder to a few days after delivery for the orders that have historically been paid late. Then measure whether the 27-day median drops."
+    }
+  ]
+}

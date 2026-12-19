@@ -149,3 +149,19 @@ Both SQLite files downloaded, inspected, **loaded cleanly in pm4py** (`read_ocel
 ## Still needs file-level verification (later)
 - **Unzip the BPI files** (#4, #5) to confirm inner format and what survived the conversion — only if we pursue the real-data arm.
 - Container Logistics (#3) — not yet downloaded; verify if/when we add it to the demo rotation.
+
+
+## Final prepared numbers (from `prepare_dataset`, 2026-12-19)
+
+Produced by `python -m observe.datasets.prepare` (DuckDB only). Counts are of the *prepared* logs; the BPI logs are deterministic samples (BPIC19: 1-in-40 purchase orders, 1,954 POs; BPIC17: 1-in-30 applications plus one case to cover the rare 26th activity, 1,065 applications, all 26 activities). Bogus BPIC19 timestamps (year 2008, 45 events) are flagged `ts_suspect` and left out of duration analyses.
+
+| id | events | objects | activities | object types | time span | default case type | events with a resource |
+|---|---|---|---|---|---|---|---|
+| `om` | 21,008 | 10,840 | 11 | 6 | 2023-04-03 to 2024-06-04 | items | 78.3% |
+| `om2023` | 21,008 | 10,840 | 11 | 6 | 2023-04-03 to 2024-06-04 | items | 78.3% |
+| `p2p` | 14,671 | 9,543 | 10 | 7 | 2022-04-01 to 2024-10-31 | purchase_order | 100.0% |
+| `container` | 35,372 | 13,882 | 14 | 7 | 2023-05-22 to 2024-08-21 | container | 57.3% |
+| `bpic19` | 44,798 | 9,812 | 34 | 4 | 2017-11-23 to 2019-01-17 | po_item | 73.2% |
+| `bpic17` | 40,815 | 3,737 | 26 | 4 | 2016-01-02 to 2017-01-31 | application | 100.0% |
+
+OM golden facts: 21,008 events, 2,000 orders, `sum(orders_current.price)` = 4,761,910 (per distinct order), 7,659 item cases with 255 variants (top variant 1,190 = 15.5%, so 84.5% of items deviate). P2P: 315 of 1,598 purchase orders have more than one payment (80.5% of POs deviate from the top variant).

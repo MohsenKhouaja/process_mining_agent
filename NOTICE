@@ -1,0 +1,22 @@
+ContextPath "Observe" demo: third-party data attribution
+=========================================================
+
+All datasets below are licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+They were converted to a DuckDB layout and, for the two BPI logs, sampled deterministically (see scripts/trim_bpi.py).
+
+1. Order Management (v4), simulated.
+   Knopp, B., van der Aalst, W. M. P. Zenodo record 18376622. https://zenodo.org/records/18376622
+2. Order Management (2023 edition), simulated.
+   Knopp, B., van der Aalst, W. M. P. Zenodo record 8428112. https://zenodo.org/records/8428112
+3. Procure-to-Pay (P2P), simulated, modelled on SAP transactions.
+   Park, G., Tacke genannt Unterberg, L. Zenodo record 8412920. https://zenodo.org/records/8412920
+4. Container Logistics, simulated.
+   Knopp, B., Graves, N. Zenodo record 24330967 (newest version of 8428084). https://zenodo.org/records/24330967
+5. BPI Challenge 2019 (purchase orders), real and anonymised; OCEL 2.0 conversion.
+   van Dongen, B. F. BPI Challenge 2019, 4TU.ResearchData, DOI 10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1.
+   OCEL 2.0 version: Khayatbashi, S., Jalali, A. Zenodo record 22663565. https://zenodo.org/records/22663565
+6. BPI Challenge 2017 (loan applications), real and anonymised; OCEL 2.0 conversion.
+   van Dongen, B. F. BPI Challenge 2017, 4TU.ResearchData, DOI 10.4121/uuid:5f3067df-f10b-45da-b98b-86ae4c7a310b.
+   OCEL 2.0 version: Khayatbashi, S., Jalali, A. Zenodo record 22663565. https://zenodo.org/records/22663565
+
+The simulated logs describe fictional companies. The BPI logs are real but anonymised; no company is named.

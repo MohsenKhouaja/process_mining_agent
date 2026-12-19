@@ -1,0 +1,1658 @@
+{
+ "server": "pm4py-mcp==0.4.1",
+ "tools": [
+  {
+   "name": "ping",
+   "description": "Health-check tool. Returns the server name and version.\n\n    Used by the testing pyramid and by humans verifying that a freshly\n    installed server is reachable from their MCP client (Claude Desktop,\n    Claude Code, MCP Inspector).\n    ",
+   "input_schema": {
+    "properties": {},
+    "title": "pingArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "abstract_log_features",
+   "description": "Textual description of log-level features (activity set, concurrency, timing).\n\n    Wraps ``pm4py.algo.querying.llm.abstractions.log_to_fea_descr.apply``.\n    Truncated at ``max_len`` characters (pm4py's native limit).\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "max_len": {
+      "default": 10000,
+      "title": "Max Len",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "abstract_log_featuresArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "abstract_log_attributes",
+   "description": "Textual description of attribute distributions (value frequencies, quantiles).\n\n    Wraps ``log_to_cols_descr.apply``. Useful for the LLM to understand what\n    slicing dimensions exist in the log.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "max_len": {
+      "default": 10000,
+      "title": "Max Len",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "abstract_log_attributesArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "abstract_variants",
+   "description": "Trace variants + frequencies + (optionally) per-variant performance.\n\n    Wraps ``log_to_variants_descr.apply``. Variants are auto-ranked by\n    frequency internally; truncation happens when the combined description\n    hits ``max_len`` characters \u2014 not via a ``top_k`` parameter.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "max_len": {
+      "default": 10000,
+      "title": "Max Len",
+      "type": "integer"
+     },
+     "include_performance": {
+      "default": true,
+      "title": "Include Performance",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "abstract_variantsArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "abstract_dfg",
+   "description": "Directly-follows graph rendered as text.\n\n    Note: takes ``log_id``, **not** ``dfg_id``. pm4py computes the DFG\n    internally for description. For the rendered PNG/SVG, use Phase 1's\n    ``discover_dfg`` \u2192 ``visualize_dfg`` pair instead.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "max_len": {
+      "default": 10000,
+      "title": "Max Len",
+      "type": "integer"
+     },
+     "include_performance": {
+      "default": true,
+      "title": "Include Performance",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "abstract_dfgArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "abstract_case",
+   "description": "Describe one case as a natural-language walkthrough of its events.\n\n    ``case_id`` must match a value in the log's ``case:concept:name`` column.\n    pm4py's ``case_to_descr`` has no ``MAX_LEN`` parameter \u2014 the full case\n    description is always returned, so ``truncated`` is always ``False``.\n\n    ``drop_nan_attrs`` (default True, new in 0.3.2) strips\n    ``  <attr> = nan`` substrings from the output, cutting token use by ~70%\n    on real logs without losing any non-NaN signal. Pass ``False`` for the\n    exact pre-0.3.2 verbose output.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "case_id": {
+      "title": "Case Id",
+      "type": "string"
+     },
+     "include_event_attributes": {
+      "default": true,
+      "title": "Include Event Attributes",
+      "type": "boolean"
+     },
+     "drop_nan_attrs": {
+      "default": true,
+      "title": "Drop Nan Attrs",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "log_id",
+     "case_id"
+    ],
+    "title": "abstract_caseArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "abstract_stream",
+   "description": "Tail of events in reverse-chronological order.\n\n    Answers \"what happened recently in this log?\" without computing variants\n    or discovering a model. Wraps ``stream_to_descr.apply``.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "max_len": {
+      "default": 10000,
+      "title": "Max Len",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "abstract_streamArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "abstract_petri_net",
+   "description": "Describe a Petri net (from ``discover_petri_net``) in natural language.\n\n    Wraps ``net_to_descr.apply(net, im, fm)``. Enumerates places, transitions,\n    arcs, and the initial / final markings. pm4py's ``net_to_descr`` has no\n    ``MAX_LEN`` parameter \u2014 the full description is always returned, so\n    ``truncated`` is always ``False``.\n    ",
+   "input_schema": {
+    "properties": {
+     "petri_id": {
+      "title": "Petri Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "petri_id"
+    ],
+    "title": "abstract_petri_netArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "abstract_ocel",
+   "description": "Textual description of OCEL features for a single object type.\n\n    ``object_type`` must be one of the OCEL's object types (see ``describe_ocel``).\n    Wraps ``ocel_fea_descr.apply(ocel, object_type)``. Useful before deciding\n    which object type to ``flatten_ocel`` on.\n    ",
+   "input_schema": {
+    "properties": {
+     "ocel_id": {
+      "title": "Ocel Id",
+      "type": "string"
+     },
+     "object_type": {
+      "title": "Object Type",
+      "type": "string"
+     },
+     "max_len": {
+      "default": 10000,
+      "title": "Max Len",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "ocel_id",
+     "object_type"
+    ],
+    "title": "abstract_ocelArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "abstract_ocdfg",
+   "description": "Object-centric directly-follows graph as text.\n\n    Note: takes ``ocel_id``, **not** ``ocdfg_id``. pm4py computes the OCDFG\n    internally for description. For the rendered version, use Phase 2's\n    ``discover_ocdfg`` \u2192 ``visualize_ocdfg`` pair.\n    ",
+   "input_schema": {
+    "properties": {
+     "ocel_id": {
+      "title": "Ocel Id",
+      "type": "string"
+     },
+     "max_len": {
+      "default": 10000,
+      "title": "Max Len",
+      "type": "integer"
+     },
+     "include_performance": {
+      "default": true,
+      "title": "Include Performance",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ocel_id"
+    ],
+    "title": "abstract_ocdfgArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "abstract_declare",
+   "description": "Natural-language description of a discovered DECLARE model.\n\n    Takes the handle returned by ``discover_declare``. Wraps\n    ``declare_to_descr.apply``. pm4py's descriptor has no MAX_LEN knob, so\n    ``truncated`` is always ``False`` and the full constraint set is\n    described.\n    ",
+   "input_schema": {
+    "properties": {
+     "declare_id": {
+      "title": "Declare Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "declare_id"
+    ],
+    "title": "abstract_declareArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "abstract_log_skeleton",
+   "description": "Natural-language description of a discovered log skeleton.\n\n    Takes the handle returned by ``discover_log_skeleton``. Wraps\n    ``logske_to_descr.apply``. No MAX_LEN parameter; always returns the\n    full skeleton in prose.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_skeleton_id": {
+      "title": "Log Skeleton Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_skeleton_id"
+    ],
+    "title": "abstract_log_skeletonArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "abstract_sna",
+   "description": "Describe the top-k connections of a social-network (SNA) model in prose.\n\n    pm4py's LLM abstractions do NOT ship an ``sna_to_descr``; this tool is\n    hand-written. It reports:\n\n    - total resource / connection counts\n    - the ``top_k`` strongest connections by weight (source \u2192 target, weight)\n    - resources with no outgoing connections (network sinks \u2014 common endpoints)\n    - resources with no incoming connections (network sources \u2014 unusual entry points)\n\n    Works on any handle produced by ``discover_handover_network``,\n    ``discover_working_together_network``, ``discover_subcontracting_network``,\n    or ``discover_activity_based_resource_similarity``. ``truncated`` is always\n    ``False`` since ``top_k`` bounds the output.\n    ",
+   "input_schema": {
+    "properties": {
+     "sna_id": {
+      "title": "Sna Id",
+      "type": "string"
+     },
+     "top_k": {
+      "default": 10,
+      "title": "Top K",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "sna_id"
+    ],
+    "title": "abstract_snaArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "abstract_temporal_profile",
+   "description": "Natural-language description of a discovered temporal profile.\n\n    Takes the handle returned by ``discover_temporal_profile``. Wraps\n    ``tempprofile_to_descr.apply``. The profile dict is keyed by\n    ``Tuple[str, str]`` activity pairs; the descriptor internally formats\n    these and never surfaces the raw tuples to JSON serialization.\n    No MAX_LEN parameter; full profile is described.\n    ",
+   "input_schema": {
+    "properties": {
+     "temporal_profile_id": {
+      "title": "Temporal Profile Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "temporal_profile_id"
+    ],
+    "title": "abstract_temporal_profileArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "conformance_token_replay",
+   "description": "Token-based replay conformance check.\n\n    Returns mean trace fitness (0.0..1.0) and the count of perfectly-fit\n    traces. For detailed per-trace diagnostics, re-run the PM4Py\n    ``conformance_diagnostics_token_based_replay`` directly \u2014 we keep the\n    MCP response compact on purpose.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "petri_id": {
+      "title": "Petri Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id",
+     "petri_id"
+    ],
+    "title": "conformance_token_replayArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "conformance_alignments",
+   "description": "Alignment-based conformance check.\n\n    More accurate than token replay but slower \u2014 can take minutes on large\n    logs. ``multi_processing=True`` parallelizes across cores (disabled by\n    default since Windows multiprocessing has spawn-restrictions that can\n    interact badly with the stdio transport).\n\n    Emits progress events so the client keeps the request alive past its\n    default timeout.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "petri_id": {
+      "title": "Petri Id",
+      "type": "string"
+     },
+     "multi_processing": {
+      "default": false,
+      "title": "Multi Processing",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "log_id",
+     "petri_id"
+    ],
+    "title": "conformance_alignmentsArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "set_domain_context",
+   "description": "Register a domain context (SOP, glossary, process description) under ``name``.\n\n    ``text_or_path`` is treated as a **file path** if it resolves to an existing\n    readable file; otherwise as **inline text**. Subsequent calls with the same\n    ``name`` overwrite the stored value. Subsequent prompt invocations prepend\n    the stored context to their instructions.\n\n    Limits: 20 KB per context (raises ``WorkspaceError`` if exceeded),\n    16 named contexts max.\n    ",
+   "input_schema": {
+    "properties": {
+     "text_or_path": {
+      "title": "Text Or Path",
+      "type": "string"
+     },
+     "name": {
+      "default": "default",
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text_or_path"
+    ],
+    "title": "set_domain_contextArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_domain_context",
+   "description": "Retrieve a previously-stored domain context.\n\n    Raises :class:`ContextNotFound` if the name is not registered.\n    ",
+   "input_schema": {
+    "properties": {
+     "name": {
+      "default": "default",
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "title": "get_domain_contextArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "convert_model",
+   "description": "Convert a process model from one representation to another.\n\n    ``source_id`` is any model handle (Petri net, BPMN, process tree, POWL).\n    ``target_kind`` is one of ``\"petri_net\"``, ``\"bpmn\"``, ``\"process_tree\"``.\n\n    Supported pairs:\n\n    - \u2192 petri_net: from bpmn, process_tree, powl\n    - \u2192 bpmn: from petri_net, process_tree\n    - \u2192 process_tree: from petri_net, bpmn, powl\n\n    Unsupported combinations raise ``InvalidKind``. The new handle records\n    ``source_handle=source_id`` so lineage is debuggable.\n    ",
+   "input_schema": {
+    "properties": {
+     "source_id": {
+      "title": "Source Id",
+      "type": "string"
+     },
+     "target_kind": {
+      "enum": [
+       "petri_net",
+       "bpmn",
+       "process_tree"
+      ],
+      "title": "Target Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source_id",
+     "target_kind"
+    ],
+    "title": "convert_modelArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_dfg",
+   "description": "Discover the directly-follows graph (DFG) of an event log.\n\n    Returns a handle for later rendering via ``visualize_dfg`` plus a\n    shape summary (edge count, start/end activity counts).\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "discover_dfgArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_petri_net",
+   "description": "Discover a Petri net from an event log.\n\n    ``algorithm`` dispatches to one of three PM4Py miners:\n\n    - ``\"inductive\"`` (default) \u2014 Inductive Miner, sound-by-construction.\n      Accepts ``noise_threshold`` in [0, 1] to prune infrequent behavior.\n    - ``\"heuristics\"`` \u2014 Heuristics Miner, robust to noise.\n    - ``\"alpha\"`` \u2014 classical Alpha Miner.\n\n    Returns a handle to the (net, initial_marking, final_marking) triple\n    plus structural counts. The model is stored with kind ``petri_net``.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "algorithm": {
+      "default": "inductive",
+      "enum": [
+       "inductive",
+       "heuristics",
+       "alpha"
+      ],
+      "title": "Algorithm",
+      "type": "string"
+     },
+     "noise_threshold": {
+      "default": 0.0,
+      "title": "Noise Threshold",
+      "type": "number"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "discover_petri_netArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_process_tree",
+   "description": "Discover a process tree via the Inductive Miner.\n\n    Process trees compose cleanly and convert to Petri nets / BPMN. Returns\n    a handle to the tree plus its structural shape.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "noise_threshold": {
+      "default": 0.0,
+      "title": "Noise Threshold",
+      "type": "number"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "discover_process_treeArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_bpmn",
+   "description": "Discover a BPMN diagram via the Inductive Miner.\n\n    Convenience wrapper over ``discover_process_tree_inductive`` + BPMN\n    conversion. Returns a handle plus node/flow counts.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "noise_threshold": {
+      "default": 0.0,
+      "title": "Noise Threshold",
+      "type": "number"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "discover_bpmnArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_declare",
+   "description": "Discover a DECLARE model from an event log.\n\n    DECLARE is a declarative constraint notation capturing patterns like\n    \"response\" (if A then eventually B) or \"precedence\" (B requires A\n    earlier). PM4Py returns a nested dict: template \u2192 (activity-tuple \u2192\n    {\"support\": N, \"confidence\": N}).\n\n    ``min_support_ratio`` / ``min_confidence_ratio`` prune weak constraints\n    (both in [0, 1]; default None uses pm4py's internal defaults).\n\n    Returns a handle plus counts of templates covered and constraints found.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "min_support_ratio": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Min Support Ratio"
+     },
+     "min_confidence_ratio": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Min Confidence Ratio"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "discover_declareArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_log_skeleton",
+   "description": "Discover a log skeleton \u2014 a set of behavioral constraints per activity pair.\n\n    The log skeleton captures six constraint types (equivalence, always_after,\n    always_before, never_together, directly_follows, activ_freq). Useful as a\n    declarative complement to Petri-net / process-tree discovery.\n\n    ``noise_threshold`` in [0, 1] prunes infrequent patterns.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "noise_threshold": {
+      "default": 0.0,
+      "title": "Noise Threshold",
+      "type": "number"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "discover_log_skeletonArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_powl",
+   "description": "Discover a POWL model (Partially Ordered Workflow Language).\n\n    POWL generalizes process trees by letting siblings have partial-order\n    dependencies rather than strict sequence / concurrency / choice. Useful\n    when the discovered model has unclear sibling ordering.\n\n    ``variant`` is pm4py's default (dynamic variant selection). Returns a\n    handle plus the root operator name and top-level child count.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "discover_powlArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_temporal_profile",
+   "description": "Discover a temporal profile \u2014 per-activity-pair mean + stddev of sojourn time.\n\n    For every ordered activity pair (A, B) seen in any case, the profile\n    records ``(mean_seconds, std_seconds)``. Useful for anomaly detection:\n    an execution where a pair is much slower than its profile mean is flagged.\n\n    Returns a handle plus the number of pairs observed.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "discover_temporal_profileArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "filter_variants",
+   "description": "Filter a log by trace variant.\n\n    Exactly one of ``top_k`` and ``variants`` must be given:\n\n    - ``top_k=N`` \u2014 keep (or remove, if ``retain=False``) the N most frequent\n      variants. Useful for ignoring rare noise.\n    - ``variants=[[act1, act2, ...], ...]`` \u2014 keep/remove specific variants\n      by their full activity sequence.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "top_k": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Top K"
+     },
+     "variants": {
+      "anyOf": [
+       {
+        "items": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Variants"
+     },
+     "retain": {
+      "default": true,
+      "title": "Retain",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "filter_variantsArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "filter_time_range",
+   "description": "Filter a log by a time window.\n\n    ``start`` and ``end`` are ISO-8601 datetime strings. ``mode`` chooses\n    which notion of \"within the window\" applies:\n\n    - ``\"events\"`` (default) \u2014 keep individual events inside the window.\n    - ``\"traces_contained\"`` \u2014 keep traces entirely within the window.\n    - ``\"traces_intersecting\"`` \u2014 keep traces with any event in the window.\n    - ``\"traces_starting_in\"`` / ``\"traces_completing_in\"`` \u2014 keep traces\n      whose first/last event falls in the window.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "start": {
+      "title": "Start",
+      "type": "string"
+     },
+     "end": {
+      "title": "End",
+      "type": "string"
+     },
+     "mode": {
+      "default": "events",
+      "enum": [
+       "events",
+       "traces_contained",
+       "traces_intersecting",
+       "traces_starting_in",
+       "traces_starting_in_exclude",
+       "traces_completing_in",
+       "traces_completing_in_exclude"
+      ],
+      "title": "Mode",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id",
+     "start",
+     "end"
+    ],
+    "title": "filter_time_rangeArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "filter_attribute_values",
+   "description": "Filter a log by event or case attribute values.\n\n    ``level='event'`` removes individual events; ``level='case'`` removes\n    entire cases. ``retain=True`` keeps the matching rows; ``False`` drops\n    them. The ``level`` parameter is passed explicitly to avoid PM4Py's\n    deprecation warning when it defaults to ``None``.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "attribute": {
+      "title": "Attribute",
+      "type": "string"
+     },
+     "values": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Values",
+      "type": "array"
+     },
+     "retain": {
+      "default": true,
+      "title": "Retain",
+      "type": "boolean"
+     },
+     "level": {
+      "default": "event",
+      "enum": [
+       "event",
+       "case"
+      ],
+      "title": "Level",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id",
+     "attribute",
+     "values"
+    ],
+    "title": "filter_attribute_valuesArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "filter_case_size",
+   "description": "Keep only cases with an event count in ``[min_size, max_size]``.\n\n    Useful for removing outlier cases (very short or very long traces)\n    before discovery / conformance.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "min_size": {
+      "title": "Min Size",
+      "type": "integer"
+     },
+     "max_size": {
+      "title": "Max Size",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "log_id",
+     "min_size",
+     "max_size"
+    ],
+    "title": "filter_case_sizeArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "filter_case_performance",
+   "description": "Keep only cases whose total elapsed time is in ``[min_seconds, max_seconds]``.\n\n    Performance is measured as ``last_event_timestamp - first_event_timestamp``\n    of each case, in seconds. Useful for isolating slow or fast cases.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "min_seconds": {
+      "title": "Min Seconds",
+      "type": "number"
+     },
+     "max_seconds": {
+      "title": "Max Seconds",
+      "type": "number"
+     }
+    },
+    "required": [
+     "log_id",
+     "min_seconds",
+     "max_seconds"
+    ],
+    "title": "filter_case_performanceArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "load_event_log",
+   "description": "Read an event log from disk and store it under a fresh ``log_id`` handle.\n\n    Format is inferred from the file extension when ``format`` is not passed.\n    Supported: XES (``.xes``, ``.xes.gz``), CSV (``.csv``), Parquet (``.parquet``).\n\n    For CSV and Parquet, the three ``*_key`` parameters tell pm4py which\n    columns to treat as case id / activity / timestamp. Defaults assume the\n    pm4py-standard column names.\n\n    Returns a dict with ``log_id`` plus a compact summary (case/event counts,\n    activities preview, time range, top 5 variants). Never returns the log\n    itself \u2014 subsequent tools retrieve it by handle.\n    ",
+   "input_schema": {
+    "properties": {
+     "path": {
+      "title": "Path",
+      "type": "string"
+     },
+     "format": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Format"
+     },
+     "case_id_key": {
+      "default": "case:concept:name",
+      "title": "Case Id Key",
+      "type": "string"
+     },
+     "activity_key": {
+      "default": "concept:name",
+      "title": "Activity Key",
+      "type": "string"
+     },
+     "timestamp_key": {
+      "default": "time:timestamp",
+      "title": "Timestamp Key",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "title": "load_event_logArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "describe_log",
+   "description": "Return the compact summary for a previously loaded log.\n\n    Exact same shape as the summary attached to ``load_event_log``'s\n    response, re-computed on demand. Raises :class:`HandleNotFound` if\n    the registry has evicted the log (1-hour TTL or LRU overflow).\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "describe_logArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "export_log",
+   "description": "Write a log from the registry to disk.\n\n    ``format`` must be ``\"xes\"`` or ``\"csv\"``. If ``path`` has no directory\n    component, the file lands in the workspace; otherwise the given path\n    (absolute or relative to CWD) is used verbatim.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "format": {
+      "title": "Format",
+      "type": "string"
+     },
+     "path": {
+      "title": "Path",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id",
+     "format",
+     "path"
+    ],
+    "title": "export_logArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_workspace",
+   "description": "List files currently in the workspace directory.\n\n    Reports each entry's name, absolute path, size, and modification time.\n    Subdirectories are included by name but not recursed into.\n    ",
+   "input_schema": {
+    "properties": {},
+    "title": "list_workspaceArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_ocdfg",
+   "description": "Discover an object-centric directly-follows graph (OC-DFG).\n\n    Returns a handle for later rendering via ``visualize_ocdfg`` plus a\n    shape summary: activity count, object types, and per-object-type edge\n    counts (the \"how many distinct activity pairs does this object type\n    induce\" signal).\n    ",
+   "input_schema": {
+    "properties": {
+     "ocel_id": {
+      "title": "Ocel Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ocel_id"
+    ],
+    "title": "discover_ocdfgArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_oc_petri_net",
+   "description": "Discover an object-centric Petri net (OCPN).\n\n    ``variant`` dispatches the underlying Inductive Miner:\n\n    - ``\"im\"`` (default) \u2014 classical Inductive Miner on each per-type projection\n    - ``\"imd\"`` \u2014 Inductive Miner Directly-Follows (faster, less precise)\n\n    Returns a handle to the OCPN plus per-object-type structural counts.\n    ",
+   "input_schema": {
+    "properties": {
+     "ocel_id": {
+      "title": "Ocel Id",
+      "type": "string"
+     },
+     "variant": {
+      "default": "im",
+      "enum": [
+       "im",
+       "imd"
+      ],
+      "title": "Variant",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ocel_id"
+    ],
+    "title": "discover_oc_petri_netArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "filter_ocel_time_range",
+   "description": "Keep only events whose timestamp falls in ``[start, end]``.\n\n    ``start`` and ``end`` accept ISO-8601 strings (``2024-01-01T08:00:00``).\n    pm4py's underlying filter parses with ``'%Y-%m-%d %H:%M:%S'``, so we\n    normalize via pandas first.\n    ",
+   "input_schema": {
+    "properties": {
+     "ocel_id": {
+      "title": "Ocel Id",
+      "type": "string"
+     },
+     "start": {
+      "title": "Start",
+      "type": "string"
+     },
+     "end": {
+      "title": "End",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ocel_id",
+     "start",
+     "end"
+    ],
+    "title": "filter_ocel_time_rangeArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "filter_ocel_attribute",
+   "description": "Filter an OCEL by event or object attribute values.\n\n    ``level='event'`` dispatches to ``pm4py.filter_ocel_event_attribute``;\n    ``level='object'`` dispatches to ``pm4py.filter_ocel_object_attribute``.\n    ``retain=True`` keeps the matching rows, ``False`` drops them \u2014 this\n    maps to PM4Py's ``positive`` parameter.\n    ",
+   "input_schema": {
+    "properties": {
+     "ocel_id": {
+      "title": "Ocel Id",
+      "type": "string"
+     },
+     "attribute": {
+      "title": "Attribute",
+      "type": "string"
+     },
+     "values": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Values",
+      "type": "array"
+     },
+     "level": {
+      "default": "event",
+      "enum": [
+       "event",
+       "object"
+      ],
+      "title": "Level",
+      "type": "string"
+     },
+     "retain": {
+      "default": true,
+      "title": "Retain",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ocel_id",
+     "attribute",
+     "values"
+    ],
+    "title": "filter_ocel_attributeArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "filter_ocel_object_types",
+   "description": "Keep or drop entire object types (and every event that only touched them).\n\n    ``types=['order', 'delivery']`` with ``retain=True`` keeps only events/objects\n    related to orders and deliveries; with ``retain=False`` drops them.\n    ",
+   "input_schema": {
+    "properties": {
+     "ocel_id": {
+      "title": "Ocel Id",
+      "type": "string"
+     },
+     "types": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Types",
+      "type": "array"
+     },
+     "retain": {
+      "default": true,
+      "title": "Retain",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ocel_id",
+     "types"
+    ],
+    "title": "filter_ocel_object_typesArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "filter_ocel_cc",
+   "description": "Connected-component filtering \u2014 the OCEL-specific power feature.\n\n    Dispatches on ``strategy``:\n\n    - ``\"activity\"`` \u2014 keep events in the connected component containing any\n      object touched by activity ``value`` (string). ``retain`` is ignored.\n    - ``\"object\"`` \u2014 keep events in the connected component containing the\n      object with id ``value`` (string). ``retain`` is ignored.\n    - ``\"otype\"`` \u2014 filter by the connected component of an object type.\n      ``value`` is a string; ``retain`` controls keep-vs-drop.\n    - ``\"length\"`` \u2014 keep CCs whose size is in ``[min, max]``. ``value`` is\n      a two-element integer list ``[min, max]``. ``retain`` is ignored.\n\n    PM4Py's CC filters are marked experimental; expect occasional edge-case\n    failures on malformed OCELs.\n    ",
+   "input_schema": {
+    "properties": {
+     "ocel_id": {
+      "title": "Ocel Id",
+      "type": "string"
+     },
+     "strategy": {
+      "enum": [
+       "activity",
+       "object",
+       "otype",
+       "length"
+      ],
+      "title": "Strategy",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       }
+      ],
+      "title": "Value"
+     },
+     "retain": {
+      "default": true,
+      "title": "Retain",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ocel_id",
+     "strategy",
+     "value"
+    ],
+    "title": "filter_ocel_ccArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "load_ocel",
+   "description": "Read an OCEL 2.0 file from disk and store it under a fresh ``ocel_id`` handle.\n\n    Format is inferred from the file extension:\n\n    - ``.jsonocel`` / ``.json`` \u2014 JSON-OCEL (the most common format)\n    - ``.xmlocel`` / ``.xml`` \u2014 XML-OCEL\n    - ``.sqlite`` \u2014 SQLite-OCEL\n\n    Returns a dict with ``ocel_id`` plus a compact summary (object types + per-type\n    event counts, activities preview, time range). Never returns the OCEL itself;\n    subsequent tools retrieve it by handle.\n\n    Use ``flatten_ocel`` to project the OCEL onto a single object type and obtain\n    a traditional ``log_id`` that composes with every Phase 1 tool.\n    ",
+   "input_schema": {
+    "properties": {
+     "path": {
+      "title": "Path",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "title": "load_ocelArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "describe_ocel",
+   "description": "Return the compact summary for a previously loaded OCEL.\n\n    Exact same shape as the summary attached to ``load_ocel``'s response,\n    re-computed on demand. Raises :class:`HandleNotFound` if the registry\n    evicted the OCEL (1-hour TTL or LRU overflow).\n    ",
+   "input_schema": {
+    "properties": {
+     "ocel_id": {
+      "title": "Ocel Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ocel_id"
+    ],
+    "title": "describe_ocelArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "flatten_ocel",
+   "description": "Project an OCEL onto a single object type and return a traditional log handle.\n\n    **This is the Phase 2 composability bridge.** The resulting ``log_id`` works\n    with every Phase 1 tool \u2014 discover, conform, filter, visualize.\n\n    Raises :class:`UnsupportedFormat` if ``object_type`` is not present in the OCEL.\n    ",
+   "input_schema": {
+    "properties": {
+     "ocel_id": {
+      "title": "Ocel Id",
+      "type": "string"
+     },
+     "object_type": {
+      "title": "Object Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ocel_id",
+     "object_type"
+    ],
+    "title": "flatten_ocelArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "export_ocel",
+   "description": "Write an OCEL from the registry to disk.\n\n    ``format`` must be one of ``\"jsonocel\"``, ``\"xmlocel\"``, ``\"sqlite\"``. If\n    ``path`` has no directory component, the file lands in the workspace;\n    otherwise the given path (absolute or relative to CWD) is used verbatim.\n    ",
+   "input_schema": {
+    "properties": {
+     "ocel_id": {
+      "title": "Ocel Id",
+      "type": "string"
+     },
+     "format": {
+      "title": "Format",
+      "type": "string"
+     },
+     "path": {
+      "title": "Path",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ocel_id",
+     "format",
+     "path"
+    ],
+    "title": "export_ocelArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "visualize_ocdfg",
+   "description": "Render an OC-DFG (from ``discover_ocdfg``) as PNG + SVG.\n\n    PM4Py colors the edges by object type, so the inline PNG visually separates\n    the per-type flows. Frequency annotations are included by default.\n    ",
+   "input_schema": {
+    "properties": {
+     "ocdfg_id": {
+      "title": "Ocdfg Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ocdfg_id"
+    ],
+    "title": "visualize_ocdfgArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "visualize_oc_petri_net",
+   "description": "Render an object-centric Petri net (from ``discover_oc_petri_net``) as PNG + SVG.",
+   "input_schema": {
+    "properties": {
+     "ocpn_id": {
+      "title": "Ocpn Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ocpn_id"
+    ],
+    "title": "visualize_oc_petri_netArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_handover_network",
+   "description": "Discover the handover-of-work network.\n\n    An edge A \u2192 B means resource A's activity was directly followed by\n    resource B's activity within the same case. ``beta`` controls distance\n    decay (0 = direct handover only; larger values weigh indirect handoffs).\n\n    Returns a handle under the ``\"sna\"`` kind plus resource / connection counts.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "beta": {
+      "default": 0,
+      "title": "Beta",
+      "type": "integer"
+     },
+     "resource_key": {
+      "default": "org:resource",
+      "title": "Resource Key",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "discover_handover_networkArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_working_together_network",
+   "description": "Discover the working-together network.\n\n    An edge A \u2194 B means resources A and B participated in the same case at\n    least once. Captures collaboration patterns independent of order.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "resource_key": {
+      "default": "org:resource",
+      "title": "Resource Key",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "discover_working_together_networkArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_subcontracting_network",
+   "description": "Discover the subcontracting network.\n\n    An edge A \u2192 B means: A did something, then within ``n`` events B did\n    something, then A resumed. Captures \"A hands off briefly to B and takes\n    over again\" patterns.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "n": {
+      "default": 2,
+      "title": "N",
+      "type": "integer"
+     },
+     "resource_key": {
+      "default": "org:resource",
+      "title": "Resource Key",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "discover_subcontracting_networkArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_activity_based_resource_similarity",
+   "description": "Discover the activity-based resource-similarity network.\n\n    An edge A \u2194 B weighted by how similar the activity profiles of A and B\n    are. Captures \"who does similar kinds of work\" \u2014 complements handover\n    by showing skill/role overlap.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "activity_key": {
+      "default": "concept:name",
+      "title": "Activity Key",
+      "type": "string"
+     },
+     "resource_key": {
+      "default": "org:resource",
+      "title": "Resource Key",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "discover_activity_based_resource_similarityArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "discover_organizational_roles",
+   "description": "Discover organizational roles \u2014 activity-sharing clusters of resources.\n\n    pm4py returns a ``List[Role]`` where each role has:\n    - ``activities``: list of activities that cluster together\n    - ``originator_importance``: dict mapping resource \u2192 weight within the role\n\n    Returns a handle under ``\"org_roles\"`` plus counts and a preview of the\n    top 5 roles by importance sum.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "activity_key": {
+      "default": "concept:name",
+      "title": "Activity Key",
+      "type": "string"
+     },
+     "resource_key": {
+      "default": "org:resource",
+      "title": "Resource Key",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "discover_organizational_rolesArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "render_report",
+   "description": "Assemble a Markdown executive report from prose findings + artifact links.\n\n    Parameters\n    ----------\n    title\n        Report heading. Rendered as an H1.\n    findings\n        Markdown-formatted narrative. Pass the prose the LLM wrote after\n        calling ``abstract_*`` / ``get_*`` tools \u2014 bullet points, tables,\n        paragraphs all work. Leading/trailing whitespace is stripped.\n    artifact_paths\n        Optional list of absolute paths to PNG/SVG/CSV files produced\n        earlier in the session (e.g. by ``visualize_petri_net`` or\n        ``export_log``). Images are embedded inline; other files are\n        listed as links.\n    output_path\n        Optional. Bare filename lands in the workspace; a path with\n        separators is honored as-is. When omitted, writes to a unique\n        file like ``report-abc123.md`` in the workspace.\n\n    Returns\n    -------\n    dict\n        ``{\"path\": str, \"size_bytes\": int, \"num_artifacts\": int}``.\n    ",
+   "input_schema": {
+    "properties": {
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "findings": {
+      "title": "Findings",
+      "type": "string"
+     },
+     "artifact_paths": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Artifact Paths"
+     },
+     "output_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Output Path"
+     }
+    },
+    "required": [
+     "title",
+     "findings"
+    ],
+    "title": "render_reportArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "simulate_log",
+   "description": "Simulate an event log by replaying a discovered model.\n\n    Accepts Petri net (tuple) or process tree handles. BPMN and POWL are NOT\n    supported by ``pm4py.play_out`` directly \u2014 convert them first via\n    ``convert_model(bpmn_id, target_kind=\"petri_net\")``.\n\n    The returned ``log_id`` is a regular ``\"log\"`` kind, so the simulated log\n    composes with every Phase 1 tool. ``source_handle`` points at the source\n    model for lineage.\n\n    ``num_traces`` is capped at 10_000 to protect against runaway generation\n    on cyclic models.\n    ",
+   "input_schema": {
+    "properties": {
+     "model_id": {
+      "title": "Model Id",
+      "type": "string"
+     },
+     "num_traces": {
+      "default": 1000,
+      "title": "Num Traces",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "model_id"
+    ],
+    "title": "simulate_logArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_variants",
+   "description": "Return the most-common trace variants and their counts.\n\n    Caps output at ``top_k`` variants (default 20) and includes the total\n    variant count so the caller knows if the list was truncated.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "top_k": {
+      "default": 20,
+      "title": "Top K",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "get_variantsArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_start_end_activities",
+   "description": "Return the frequency of start and end activities across all cases.\n\n    Two dicts keyed by activity name \u2192 count. Useful for spotting\n    unexpected entry / exit points in a process.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "get_start_end_activitiesArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_case_durations",
+   "description": "Return summary statistics for per-case durations (seconds).\n\n    Returns ``count``, ``min``, ``max``, ``mean``, ``median``, and the\n    50/75/90/95/99 percentiles. The full per-case list is NOT returned \u2014\n    it can be 100k+ floats on a real log and blow the response cap.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "get_case_durationsArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "sample_case_ids",
+   "description": "Return a small sample of case IDs from a log.\n\n    Useful for picking a concrete ``case_id`` to pass to ``abstract_case``\n    without having to export the log to disk first.\n\n    Strategies:\n    - ``\"first\"``: IDs in original order (cheap; no sort).\n    - ``\"longest\"``: the ``n`` cases with the most events.\n    - ``\"shortest\"``: the ``n`` cases with the fewest events.\n\n    For ``longest`` / ``shortest``, the response includes an ``event_counts``\n    dict so callers can see the sort key; ``first`` omits it.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "n": {
+      "default": 5,
+      "title": "N",
+      "type": "integer"
+     },
+     "strategy": {
+      "default": "first",
+      "enum": [
+       "first",
+       "longest",
+       "shortest"
+      ],
+      "title": "Strategy",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "sample_case_idsArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_cycle_time",
+   "description": "Return the average cycle time (seconds between case completions).\n\n    Unlike ``get_case_durations`` (which measures elapsed time per case),\n    cycle time measures throughput \u2014 inter-completion delay at the process\n    level. Useful for capacity planning.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "get_cycle_timeArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "visualize_petri_net",
+   "description": "Render a Petri net (from ``discover_petri_net``) as PNG + SVG.",
+   "input_schema": {
+    "properties": {
+     "petri_id": {
+      "title": "Petri Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "petri_id"
+    ],
+    "title": "visualize_petri_netArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "visualize_dfg",
+   "description": "Render a directly-follows graph (from ``discover_dfg``) as PNG + SVG.",
+   "input_schema": {
+    "properties": {
+     "dfg_id": {
+      "title": "Dfg Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "dfg_id"
+    ],
+    "title": "visualize_dfgArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "visualize_process_tree",
+   "description": "Render a process tree (from ``discover_process_tree``) as PNG + SVG.",
+   "input_schema": {
+    "properties": {
+     "tree_id": {
+      "title": "Tree Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "tree_id"
+    ],
+    "title": "visualize_process_treeArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "visualize_bpmn",
+   "description": "Render a BPMN diagram (from ``discover_bpmn``) as PNG + SVG.",
+   "input_schema": {
+    "properties": {
+     "bpmn_id": {
+      "title": "Bpmn Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "bpmn_id"
+    ],
+    "title": "visualize_bpmnArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "visualize_powl",
+   "description": "Render a POWL model (from ``discover_powl``) as PNG + SVG.\n\n    Graphviz-backed. POWL diagrams show partial-order edges between\n    sub-workflows; the root operator is reported in the caption.\n    ",
+   "input_schema": {
+    "properties": {
+     "powl_id": {
+      "title": "Powl Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "powl_id"
+    ],
+    "title": "visualize_powlArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "visualize_dotted_chart",
+   "description": "Render a dotted chart (Graphviz/neato, PNG-only output via our helper).\n\n    Dotted charts project events onto a time-vs-value scatter using the\n    provided ``attributes``. Default ``[\"concept:name\", \"time:timestamp\"]``\n    plots activity versus event time \u2014 the most useful view on an unfamiliar\n    log. Pass other attribute names (e.g. ``[\"org:resource\", \"time:timestamp\"]``)\n    to see resource timelines or any numeric/categorical column.\n\n    Requires the ``dot`` / ``neato`` binaries from Graphviz (same dependency\n    as the Phase 1 visualization tools).\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "attributes": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Attributes"
+     }
+    },
+    "required": [
+     "log_id"
+    ],
+    "title": "visualize_dotted_chartArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "visualize_performance_spectrum",
+   "description": "Render a performance spectrum (Graphviz/neato, PNG-only output via our helper).\n\n    Plots the duration of each case along an ordered activity list, revealing\n    bottleneck segments visually. ``activities`` is required \u2014 the chart is\n    only meaningful when the caller picks a subset of activities to track.\n    Typically the activities of interest from the dominant variant(s).\n\n    Requires the ``dot`` / ``neato`` binaries from Graphviz.\n    ",
+   "input_schema": {
+    "properties": {
+     "log_id": {
+      "title": "Log Id",
+      "type": "string"
+     },
+     "activities": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Activities",
+      "type": "array"
+     }
+    },
+    "required": [
+     "log_id",
+     "activities"
+    ],
+    "title": "visualize_performance_spectrumArguments",
+    "type": "object"
+   }
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+currency: "currency units"
+exception_rate: 0.15
+fallback: {role: "Procurement clerk", minutes: 3}
+roles: {"Procurement clerk": 42, "Buyer": 55, "Approver": 70, "Warehouse clerk": 30, "AP clerk": 45}
+activities:
+  "Create Purchase Requisition": {role: "Procurement clerk", minutes: 8}
+  "Approve Purchase Requisition": {role: "Approver", minutes: 5}
+  "Delegate Purchase Requisition Approval": {role: "Approver", minutes: 4}
+  "Create Request for Quotation": {role: "Buyer", minutes: 15}
+  "Create Purchase Order": {role: "Buyer", minutes: 10}
+  "Approve Purchase Order": {role: "Approver", minutes: 5}
+  "Create Goods Receipt": {role: "Warehouse clerk", minutes: 6}
+  "Create Invoice Receipt": {role: "AP clerk", minutes: 7}
+  "Perform Two-Way Match": {role: "AP clerk", minutes: 5}
+  "Execute Payment": {role: "AP clerk", minutes: 4}

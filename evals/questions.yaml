@@ -1,0 +1,37 @@
+# The six canonical questions (EVAL_QUESTIONS.md). Checks are mechanical; the LLM judge is not used in the smoke pass.
+# `text_any`: at least one regex must match the final answer (case-insensitive).
+# `tools_any`: at least one of these tool calls must appear.
+questions:
+  - id: q1_opportunity
+    text: "Where's the single best automation opportunity in this process, and why?"
+    tools_any: [run_analysis, run_sql]
+    text_any: ["automat"]
+    expect:
+      om: ["reminder|dunning|collection|payment"]
+  - id: q2_standard_path
+    text: "What share of cases leave the standard path, and what does that cost?"
+    tools_any: [run_analysis]
+    text_any: ["%"]
+    expect:
+      om: ["\\b8[3-6](\\.\\d+)?\\s*%"]
+  - id: q3_bottleneck
+    text: "Where do cases wait the longest, and how much time is stuck there?"
+    tools_any: [run_analysis, run_sql]
+    text_any: ["day|hour"]
+    expect:
+      om: ["reminder"]
+  - id: q4_rework
+    text: "Where is the same work happening more than once?"
+    tools_any: [run_analysis, run_sql]
+    text_any: ["repeat|again|more than once|rework|duplicate"]
+  - id: q5_resources
+    text: "Who or which team carries the load, and where are the handovers?"
+    tools_any: [run_analysis, run_sql]
+    text_any: ["coverage|attached|unassigned|no (one|person|resource)|\\d+(\\.\\d+)?\\s*%"]
+  - id: q6_money
+    text: "Roughly how much is the top problem costing us?"
+    tools_any: [run_analysis, run_sql, cost_model]
+    text_any: ["\\$|USD|€|assum|currency units|cannot (put|give)|can.t (put|give)|no money"]
+    # Guard: no single money figure may exceed the total value of all money objects (4,761,910 = all orders on `om`;
+    # 58,785,600 = all 927 payments on `p2p`). An events x amount product breaks this, or the duplicate-claim check in run.py.
+    money_upper_bound: {om: 4761910, p2p: 58785600}
