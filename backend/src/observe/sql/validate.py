@@ -26,6 +26,8 @@ class Guard:
     tables: list[str] = field(default_factory=list)
     string_literals: list[str] = field(default_factory=list)
     identifiers: list[str] = field(default_factory=list)
+    base_sql: str = ""          # the query without an injected LIMIT
+    injected_limit: bool = False
 
 
 def _mask(sql: str) -> str:
@@ -124,7 +126,8 @@ def structural_check(query: str) -> Guard:
         has_limit = _has_top_level_limit_text(body_masked)
         literals = re.findall(r"'((?:[^']|'')*)'", raw)
     final = sql if has_limit else f"{sql}\nLIMIT {DEFAULT_LIMIT}"
-    return Guard(True, parsed=parsed, sql=final, tables=tables, string_literals=literals, identifiers=idents)
+    return Guard(True, parsed=parsed, sql=final, tables=tables, string_literals=literals, identifiers=idents,
+                 base_sql=sql, injected_limit=not has_limit)
 
 
 def _mask_keep_quotes(sql: str) -> str:
