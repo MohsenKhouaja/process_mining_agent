@@ -5,7 +5,7 @@ import json
 from typing import Any
 
 from observe.config import get_dataset
-from observe.mcp.supervisor import McpResult, McpSupervisor
+from observe.mcp.supervisor import McpResult, McpSupervisor, TransientToolError
 
 EXPIRED_MARKERS = ("HandleNotFound", "may have expired", "No artifact for handle")
 
@@ -30,7 +30,11 @@ class HandleManager:
                             timeout: float = 120) -> McpResult:
         for attempt in (0, 1):
             log_id = await self.ensure_log(dataset_id, case_type)
-            r = await self.sup.call(self.server, tool, {"log_id": log_id, **args}, timeout=timeout)
+            try:
+                r = await self.sup.call(self.server, tool, {"log_id": log_id, **args}, timeout=timeout)
+            except TransientToolError:
+                self.forget_all()  # a restarted pm4py has lost every handle
+                raise
             if r.is_error and any(m in r.text for m in EXPIRED_MARKERS) and attempt == 0:
                 self._cache.pop((dataset_id, case_type), None)
                 continue

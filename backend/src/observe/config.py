@@ -55,6 +55,7 @@ class DatasetConfig(BaseModel):
     case_types: CaseTypes
     resource: ResourceConfig | None = None
     money: list[MoneyAttr] = []
+    about: dict | None = None        # story, starter questions, etc. for the UI
 
     @property
     def source_path(self) -> Path:

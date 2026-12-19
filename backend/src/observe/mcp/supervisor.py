@@ -81,8 +81,10 @@ class McpSupervisor:
     def names(self) -> list[str]:
         return list(self._servers)
 
-    async def start(self) -> None:
-        await asyncio.gather(*(self._start(s) for s in self._servers.values()))
+    async def start(self, eager: list[str] | None = None) -> None:
+        """Start the given servers (default all); the rest start on first call (lazy, saves memory)."""
+        names = eager if eager is not None else list(self._servers)
+        await asyncio.gather(*(self._start(self._servers[n]) for n in names))
 
     async def _start(self, srv: _Server) -> None:
         srv.ready, srv.stop, srv.error, srv.session = asyncio.Event(), asyncio.Event(), None, None
@@ -159,6 +161,9 @@ class McpSupervisor:
     async def health(self) -> dict[str, str]:
         out = {}
         for name, srv in self._servers.items():
+            if srv.session is None and srv.task is None:
+                out[name] = "idle"
+                continue
             try:
                 tool, args = ("ping", {}) if name == "pm4py" else ("list_databases", {})
                 r = await self.call(name, tool, args, timeout=10)

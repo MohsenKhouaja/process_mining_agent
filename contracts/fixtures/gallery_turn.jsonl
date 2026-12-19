@@ -1,0 +1,98 @@
+{"type":"start","messageId":"msg_a_01"}
+{"type":"start-step"}
+{"type":"tool-input-start","toolCallId":"call_1","toolName":"get_schema"}
+{"type":"tool-input-delta","toolCallId":"call_1","inputTextDelta":"{\"section\":"}
+{"type":"tool-input-delta","toolCallId":"call_1","inputTextDelta":" \"overview\"}"}
+{"type":"tool-input-available","toolCallId":"call_1","toolName":"get_schema","input":{"section":"overview"}}
+{"type":"finish-step"}
+{"type":"tool-output-available","toolCallId":"call_1","output":{"kind":"schema","datasetId":"om","summary":"6 object types · 11 activities · 21,008 events · 2023-04–2024-06"}}
+{"type":"start-step"}
+{"type":"tool-input-start","toolCallId":"call_2","toolName":"run_analysis"}
+{"type":"tool-input-delta","toolCallId":"call_2","inputTextDelta":"{\"analysis\":"}
+{"type":"tool-input-delta","toolCallId":"call_2","inputTextDelta":" \"overview\"}"}
+{"type":"tool-input-available","toolCallId":"call_2","toolName":"run_analysis","input":{"analysis":"overview"}}
+{"type":"finish-step"}
+{"type":"data-status","data":{"toolCallId":"call_2","phase":"running_analysis","message":"Running overview…"},"transient":true}
+{"type":"tool-output-available","toolCallId":"call_2","output":{"kind":"analysis","analysis":"overview","objectType":"items","unitLabel":"per item (one order = several items)","engine":"sql","blocks":[{"spec":{"type":"stat","title":"Process overview (Order Management)","resultId":"r_0000000000","caption":"Cases are items. Deviation = share of cases not on the single most common path.","tiles":[{"valueKey":"cases","label":"Cases (items)","format":"integer","line":"count"},{"valueKey":"events","label":"Events","format":"integer","line":"count"},{"valueKey":"variants","label":"Distinct paths","format":"integer","line":"count"},{"valueKey":"deviation_pct","label":"Off the standard path","format":"percent1"},{"valueKey":"rework_pct","label":"Cases with rework","format":"percent1"},{"valueKey":"mean_events","label":"Events per case","format":"decimal1"}]},"status":"ok","data":[{"cases":7659,"events":60935,"variants":255,"deviation_pct":84.5,"rework_pct":11.1,"mean_events":8.0}],"overflow":null},{"spec":{"type":"table","title":"Where cases start and end","resultId":"r_0000000001","columns":[{"key":"activity","label":"Activity"},{"key":"role","label":"Role"},{"key":"count","label":"Cases","format":"integer"}]},"status":"ok","data":[{"activity":"place order","role":"start","count":7659},{"activity":"pay order","role":"end","count":4278},{"activity":"package delivered","role":"end","count":3381}],"overflow":null}]}}
+{"type":"start-step"}
+{"type":"tool-input-start","toolCallId":"call_3","toolName":"run_analysis"}
+{"type":"tool-input-delta","toolCallId":"call_3","inputTextDelta":"{\"analysis\":"}
+{"type":"tool-input-delta","toolCallId":"call_3","inputTextDelta":" \"variants\"}"}
+{"type":"tool-input-available","toolCallId":"call_3","toolName":"run_analysis","input":{"analysis":"variants"}}
+{"type":"finish-step"}
+{"type":"data-status","data":{"toolCallId":"call_3","phase":"running_analysis","message":"Running variants…"},"transient":true}
+{"type":"tool-output-available","toolCallId":"call_3","output":{"kind":"analysis","analysis":"variants","objectType":"items","unitLabel":"per item (one order = several items)","engine":"sql","blocks":[{"spec":{"type":"hbar","title":"Most common paths (items)","resultId":"r_0000000002","caption":"255 distinct paths in 7,659 items. Share of cases in tooltip.","xKey":"variant","series":[{"key":"count","label":"Cases","format":"integer"}]},"status":"ok","data":[{"variant":"#1: place order → … → pay order (7 steps)","count":1190,"pct":15.5},{"variant":"#2: place order → … → package delivered (7 steps)","count":604,"pct":7.9},{"variant":"#3: place order → … → pay order (8 steps)","count":597,"pct":7.8},{"variant":"#4: place order → … → pay order (7 steps)","count":585,"pct":7.6},{"variant":"#5: place order → … → package delivered (7 steps)","count":566,"pct":7.4},{"variant":"#6: place order → … → package delivered (9 steps)","count":264,"pct":3.4},{"variant":"#7: place order → … → pay order (8 steps)","count":240,"pct":3.1},{"variant":"#8: place order → … → package delivered (7 steps)","count":221,"pct":2.9}],"overflow":{"shown":8,"total":255,"totalIsLowerBound":false}},{"spec":{"type":"stacked-bar","title":"On the standard path vs deviating","resultId":"r_0000000003","caption":"Standard path = the single most common path. Per item.","xKey":"name","series":[{"key":"on_path","label":"On the standard path","format":"integer"},{"key":"deviating","label":"Deviating","format":"integer"}],"stack":"percent"},"status":"ok","data":[{"name":"Items","on_path":1190,"deviating":6469}],"overflow":null}]}}
+{"type":"start-step"}
+{"type":"tool-input-start","toolCallId":"call_4","toolName":"run_analysis"}
+{"type":"tool-input-delta","toolCallId":"call_4","inputTextDelta":"{\"analysis\": \"act"}
+{"type":"tool-input-delta","toolCallId":"call_4","inputTextDelta":"ivity_frequency\"}"}
+{"type":"tool-input-available","toolCallId":"call_4","toolName":"run_analysis","input":{"analysis":"activity_frequency"}}
+{"type":"finish-step"}
+{"type":"data-status","data":{"toolCallId":"call_4","phase":"running_analysis","message":"Running activity frequency…"},"transient":true}
+{"type":"tool-output-available","toolCallId":"call_4","output":{"kind":"analysis","analysis":"activity_frequency","objectType":"items","unitLabel":"per item (one order = several items)","engine":"sql","blocks":[{"spec":{"type":"hbar","title":"How often each step happens","resultId":"r_0000000004","caption":"Events per activity; cases that include it in the tooltip. Per item.","xKey":"activity","series":[{"key":"count","label":"Events","format":"integer"}]},"status":"ok","data":[{"activity":"confirm order","count":7659,"cases":7659},{"activity":"create package","count":7659,"cases":7659},{"activity":"package delivered","count":7659,"cases":7659},{"activity":"pay order","count":7659,"cases":7659},{"activity":"pick item","count":7659,"cases":7659},{"activity":"place order","count":7659,"cases":7659},{"activity":"send package","count":7659,"cases":7659},{"activity":"payment reminder","count":2214,"cases":1713},{"activity":"failed delivery","count":2020,"cases":1366},{"activity":"item out of stock","count":1544,"cases":1544},{"activity":"reorder item","count":1544,"cases":1544}],"overflow":null}]}}
+{"type":"start-step"}
+{"type":"tool-input-start","toolCallId":"call_5","toolName":"run_analysis"}
+{"type":"tool-input-delta","toolCallId":"call_5","inputTextDelta":"{\"analysis\": "}
+{"type":"tool-input-delta","toolCallId":"call_5","inputTextDelta":"\"throughput\"}"}
+{"type":"tool-input-available","toolCallId":"call_5","toolName":"run_analysis","input":{"analysis":"throughput"}}
+{"type":"finish-step"}
+{"type":"data-status","data":{"toolCallId":"call_5","phase":"running_analysis","message":"Running throughput…"},"transient":true}
+{"type":"tool-output-available","toolCallId":"call_5","output":{"kind":"analysis","analysis":"throughput","objectType":"items","unitLabel":"per item (one order = several items)","engine":"sql","blocks":[{"spec":{"type":"area","title":"Items started per month","resultId":"r_0000000005","caption":"Cases by the time of their first event; bucketed by month.","xKey":"period","series":[{"key":"cases","label":"Cases started","format":"integer"}]},"status":"ok","data":[{"period":"2023-04","cases":255},{"period":"2023-05","cases":782},{"period":"2023-06","cases":721},{"period":"2023-07","cases":711},{"period":"2023-08","cases":713},{"period":"2023-09","cases":673},{"period":"2023-10","cases":716},{"period":"2023-11","cases":687},{"period":"2023-12","cases":675},{"period":"2024-01","cases":655},{"period":"2024-02","cases":599},{"period":"2024-03","cases":472}],"overflow":null}]}}
+{"type":"start-step"}
+{"type":"tool-input-start","toolCallId":"call_6","toolName":"run_analysis"}
+{"type":"tool-input-delta","toolCallId":"call_6","inputTextDelta":"{\"analysis\":"}
+{"type":"tool-input-delta","toolCallId":"call_6","inputTextDelta":" \"durations\"}"}
+{"type":"tool-input-available","toolCallId":"call_6","toolName":"run_analysis","input":{"analysis":"durations"}}
+{"type":"finish-step"}
+{"type":"data-status","data":{"toolCallId":"call_6","phase":"running_analysis","message":"Running durations…"},"transient":true}
+{"type":"tool-output-available","toolCallId":"call_6","output":{"kind":"analysis","analysis":"durations","objectType":"items","unitLabel":"per item (one order = several items)","engine":"sql","blocks":[{"spec":{"type":"line","title":"How long cases take (days)","resultId":"r_0000000006","caption":"Elapsed days from a case's first to last event, per item. n = 7,659.","xKey":"q","series":[{"key":"days","label":"Days","format":"days1"}]},"status":"ok","data":[{"q":"p50","days":11.2},{"q":"p75","days":21.78},{"q":"p90","days":31.96},{"q":"p95","days":43.09},{"q":"p99","days":63.77}],"overflow":null},{"spec":{"type":"histogram","title":"Spread of case durations","resultId":"r_0000000007","caption":"Cases by elapsed days; buckets of 7 days, last bucket is everything longer.","xKey":"bucket","series":[{"key":"cases","label":"Cases","format":"integer"}]},"status":"ok","data":[{"bucket":"0–7 d","cases":2075},{"bucket":"7–14 d","cases":2556},{"bucket":"14–21 d","cases":959},{"bucket":"21–28 d","cases":1075},{"bucket":"28–35 d","cases":361},{"bucket":"35–42 d","cases":171},{"bucket":"42–49 d","cases":242},{"bucket":"49–56 d","cases":89},{"bucket":"56–63 d","cases":47},{"bucket":"63–70 d","cases":34},{"bucket":"70 d +","cases":50}],"overflow":null}]}}
+{"type":"start-step"}
+{"type":"tool-input-start","toolCallId":"call_7","toolName":"run_analysis"}
+{"type":"tool-input-delta","toolCallId":"call_7","inputTextDelta":"{\"analysis\": \"rework\", "}
+{"type":"tool-input-delta","toolCallId":"call_7","inputTextDelta":"\"object_type\": \"orders\"}"}
+{"type":"tool-input-available","toolCallId":"call_7","toolName":"run_analysis","input":{"analysis":"rework","object_type":"orders"}}
+{"type":"finish-step"}
+{"type":"data-status","data":{"toolCallId":"call_7","phase":"running_analysis","message":"Running rework…"},"transient":true}
+{"type":"tool-output-available","toolCallId":"call_7","output":{"kind":"analysis","analysis":"rework","objectType":"orders","unitLabel":"per order","engine":"sql","blocks":[{"spec":{"type":"stat","title":"Cases with rework","resultId":"r_0000000008","caption":"Share of orders where any activity happened more than once.","tiles":[{"valueKey":"rework_pct","label":"Cases with rework","format":"percent1"},{"valueKey":"cases_with_rework","label":"Cases affected","format":"integer","line":"count"},{"valueKey":"cases","label":"All cases","format":"integer","line":"count"}]},"status":"ok","data":[{"cases_with_rework":99,"cases":2000,"rework_pct":5.0}],"overflow":null},{"spec":{"type":"grouped-bar","title":"Repeated steps","resultId":"r_0000000009","caption":"Extra occurrences vs cases affected, per order.","xKey":"activity","series":[{"key":"extra","label":"Extra occurrences","format":"integer"},{"key":"cases","label":"Cases affected","format":"integer"}]},"status":"ok","data":[{"activity":"payment reminder","extra":123,"cases":99}],"overflow":null}]}}
+{"type":"start-step"}
+{"type":"tool-input-start","toolCallId":"call_8","toolName":"run_analysis"}
+{"type":"tool-input-delta","toolCallId":"call_8","inputTextDelta":"{\"analysis\":"}
+{"type":"tool-input-delta","toolCallId":"call_8","inputTextDelta":" \"resources\"}"}
+{"type":"tool-input-available","toolCallId":"call_8","toolName":"run_analysis","input":{"analysis":"resources"}}
+{"type":"finish-step"}
+{"type":"data-status","data":{"toolCallId":"call_8","phase":"running_analysis","message":"Running resources…"},"transient":true}
+{"type":"tool-output-available","toolCallId":"call_8","output":{"kind":"analysis","analysis":"resources","objectType":"items","unitLabel":"per item (one order = several items)","engine":"sql","blocks":[{"spec":{"type":"stat","title":"How much of the log names who did the work","resultId":"r_000000000a","caption":"Events with a resource attached. For this log the resource is people.","tiles":[{"valueKey":"coverage_pct","label":"Steps with a resource","format":"percent1"},{"valueKey":"with_resource","label":"Events with a resource","format":"integer","line":"count"}]},"status":"ok","data":[{"events":60935,"with_resource":43403,"coverage_pct":71.2}],"overflow":null},{"spec":{"type":"hbar","title":"Who carries the load (people)","resultId":"r_000000000b","caption":"Events handled per resource; 71.2% of events have a resource.","xKey":"resource","series":[{"key":"events","label":"Events","format":"integer"}]},"status":"ok","data":[{"resource":"Eduardo Goulart Rocha","events":3081,"cases":1333},{"resource":"Alessandro Berti","events":3016,"cases":1371},{"resource":"Viki Peeva","events":2947,"cases":1303},{"resource":"Gyunam Park","events":2863,"cases":1263},{"resource":"Yisong Zhang","events":2761,"cases":1218},{"resource":"Marco Pegoraro","events":2752,"cases":2426},{"resource":"Detlef Wetzeler","events":2705,"cases":2423},{"resource":"Mahsa Bafrani","events":2679,"cases":2362}],"overflow":{"shown":8,"total":18,"totalIsLowerBound":false}},{"spec":{"type":"bar","title":"Workload by role","resultId":"r_000000000c","caption":"Events handled per role.","xKey":"role","series":[{"key":"events","label":"Events","format":"integer"}]},"status":"ok","data":[{"role":"Warehousing","events":18406},{"role":"Shipment","events":17338},{"role":"Sales","events":7659}],"overflow":null},{"spec":{"type":"table","title":"Busiest handovers","resultId":"r_000000000d","caption":"How often work passes from one resource to the next within a case.","columns":[{"key":"from","label":"From"},{"key":"to","label":"To"},{"key":"count","label":"Handovers","format":"integer"}]},"status":"ok","data":[{"from":"Marco Pegoraro","to":"Alessandro Berti","count":251},{"from":"Christine von Dobbert","to":"Mahsa Bafrani","count":243},{"from":"Detlef Wetzeler","to":"Gyunam Park","count":232},{"from":"Christine von Dobbert","to":"Benedikt Knopp","count":228},{"from":"Detlef Wetzeler","to":"Majid Rafiei","count":221},{"from":"Nina Graves","to":"Eduardo Goulart Rocha","count":221},{"from":"Christine von Dobbert","to":"Marco Pegoraro","count":218},{"from":"Christine von Dobbert","to":"Leah Tacke genannt Unterberg","count":217},{"from":"Christine von Dobbert","to":"Christopher Schwanen","count":215},{"from":"Christine von Dobbert","to":"Nina Graves","count":215}],"overflow":null}]}}
+{"type":"start-step"}
+{"type":"tool-input-start","toolCallId":"call_9","toolName":"cost_model"}
+{"type":"tool-input-delta","toolCallId":"call_9","inputTextDelta":"{\"action\": \"estimate\", \"object_type\": \"orders\""}
+{"type":"tool-input-delta","toolCallId":"call_9","inputTextDelta":", \"automate_activities\": [\"payment reminder\"]}"}
+{"type":"tool-input-available","toolCallId":"call_9","toolName":"cost_model","input":{"action":"estimate","object_type":"orders","automate_activities":["payment reminder"]}}
+{"type":"finish-step"}
+{"type":"data-status","data":{"toolCallId":"call_9","phase":"computing_cost","message":"Computing the cost estimate…"},"transient":true}
+{"type":"tool-output-available","toolCallId":"call_9","output":{"kind":"cost","action":"estimate","blocks":[{"spec":{"type":"stat","title":"Automating: payment reminder","resultId":"r_000000000e","caption":"Labor and cash are separate levers, never added. Currency: currency units. Labor = occurrences x minutes x rate, annualised, less exceptions.","tiles":[{"valueKey":"cases_affected","label":"Orders affected","format":"integer","line":"count"},{"valueKey":"labor_saving_year","label":"Labor saved / year (est.)","format":"currency0","line":"labor"},{"valueKey":"cash_at_stake","label":"Value in scope (orders.price, 443 distinct objects)","format":"currency0","line":"cash"}]},"status":"ok","data":[{"cases_affected":443,"labor_saving_year":1846.28,"cash_at_stake":1032816.18}],"overflow":null},{"spec":{"type":"table","title":"Assumptions (swap in your own)","resultId":"r_000000000f","columns":[{"key":"assumption","label":"Assumption"},{"key":"value","label":"Value"},{"key":"source","label":"Source"}]},"status":"ok","data":[{"assumption":"AR clerk hourly rate","value":"45","source":"default"},{"assumption":"Handling per payment reminder (min)","value":"6","source":"default"},{"assumption":"Exception rate","value":"15%","source":"default"},{"assumption":"Annualized from","value":"428 days of log, 2,000 orders","source":"log"},{"assumption":"Currency","value":"currency units","source":"default"}],"overflow":null}],"assumptionsChanged":false}}
+{"type":"start-step"}
+{"type":"text-start","id":"t_1"}
+{"type":"text-delta","id":"t_1","delta":"Most "}
+{"type":"text-delta","id":"t_1","delta":"items "}
+{"type":"text-delta","id":"t_1","delta":"(84.5%) "}
+{"type":"text-delta","id":"t_1","delta":"leave "}
+{"type":"text-delta","id":"t_1","delta":"the "}
+{"type":"text-delta","id":"t_1","delta":"standard "}
+{"type":"text-delta","id":"t_1","delta":"path; "}
+{"type":"text-delta","id":"t_1","delta":"reminders "}
+{"type":"text-delta","id":"t_1","delta":"are "}
+{"type":"text-delta","id":"t_1","delta":"the "}
+{"type":"text-delta","id":"t_1","delta":"main "}
+{"type":"text-delta","id":"t_1","delta":"workaround, "}
+{"type":"text-delta","id":"t_1","delta":"and "}
+{"type":"text-delta","id":"t_1","delta":"sales "}
+{"type":"text-delta","id":"t_1","delta":"and "}
+{"type":"text-delta","id":"t_1","delta":"warehouse "}
+{"type":"text-delta","id":"t_1","delta":"staff "}
+{"type":"text-delta","id":"t_1","delta":"carry "}
+{"type":"text-delta","id":"t_1","delta":"the "}
+{"type":"text-delta","id":"t_1","delta":"load."}
+{"type":"text-end","id":"t_1"}
+{"type":"finish-step"}
+{"type":"data-usage","data":{"llmCalls":10,"toolCalls":9,"inputTokens":14700,"outputTokens":620,"costUsd":0.00178,"limitHit":null,"model":"anthropic/claude-haiku-5.5"}}
+{"type":"finish"}

@@ -1,0 +1,283 @@
+{
+ "$defs": {
+  "Col": {
+   "additionalProperties": false,
+   "properties": {
+    "key": {
+     "title": "Key",
+     "type": "string"
+    },
+    "label": {
+     "maxLength": 60,
+     "title": "Label",
+     "type": "string"
+    },
+    "format": {
+     "anyOf": [
+      {
+       "enum": [
+        "integer",
+        "decimal1",
+        "decimal2",
+        "percent1",
+        "currency0",
+        "days1",
+        "compact"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Format"
+    }
+   },
+   "required": [
+    "key",
+    "label"
+   ],
+   "title": "Col",
+   "type": "object"
+  },
+  "Series": {
+   "additionalProperties": false,
+   "properties": {
+    "key": {
+     "title": "Key",
+     "type": "string"
+    },
+    "label": {
+     "maxLength": 60,
+     "title": "Label",
+     "type": "string"
+    },
+    "format": {
+     "anyOf": [
+      {
+       "enum": [
+        "integer",
+        "decimal1",
+        "decimal2",
+        "percent1",
+        "currency0",
+        "days1",
+        "compact"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Format"
+    }
+   },
+   "required": [
+    "key",
+    "label"
+   ],
+   "title": "Series",
+   "type": "object"
+  },
+  "Tile": {
+   "additionalProperties": false,
+   "properties": {
+    "valueKey": {
+     "title": "Valuekey",
+     "type": "string"
+    },
+    "label": {
+     "maxLength": 60,
+     "title": "Label",
+     "type": "string"
+    },
+    "unit": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Unit"
+    },
+    "format": {
+     "anyOf": [
+      {
+       "enum": [
+        "integer",
+        "decimal1",
+        "decimal2",
+        "percent1",
+        "currency0",
+        "days1",
+        "compact"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Format"
+    },
+    "line": {
+     "anyOf": [
+      {
+       "enum": [
+        "labor",
+        "cash",
+        "count",
+        "time"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Line"
+    }
+   },
+   "required": [
+    "valueKey",
+    "label"
+   ],
+   "title": "Tile",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "properties": {
+  "type": {
+   "enum": [
+    "stat",
+    "bar",
+    "hbar",
+    "grouped-bar",
+    "stacked-bar",
+    "area",
+    "line",
+    "histogram",
+    "table"
+   ],
+   "title": "Type",
+   "type": "string"
+  },
+  "title": {
+   "maxLength": 80,
+   "title": "Title",
+   "type": "string"
+  },
+  "resultId": {
+   "title": "Resultid",
+   "type": "string"
+  },
+  "caption": {
+   "anyOf": [
+    {
+     "maxLength": 200,
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Caption"
+  },
+  "xKey": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Xkey"
+  },
+  "series": {
+   "anyOf": [
+    {
+     "items": {
+      "$ref": "#/$defs/Series"
+     },
+     "maxItems": 5,
+     "minItems": 1,
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Series"
+  },
+  "stack": {
+   "anyOf": [
+    {
+     "enum": [
+      "absolute",
+      "percent"
+     ],
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Stack"
+  },
+  "tiles": {
+   "anyOf": [
+    {
+     "items": {
+      "$ref": "#/$defs/Tile"
+     },
+     "maxItems": 6,
+     "minItems": 1,
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Tiles"
+  },
+  "columns": {
+   "anyOf": [
+    {
+     "items": {
+      "$ref": "#/$defs/Col"
+     },
+     "maxItems": 8,
+     "minItems": 1,
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Columns"
+  }
+ },
+ "required": [
+  "type",
+  "title",
+  "resultId"
+ ],
+ "title": "ChartSpec",
+ "type": "object"
+}

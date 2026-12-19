@@ -1,0 +1,71 @@
+{"type":"start","messageId":"msg_a_01"}
+{"type":"start-step"}
+{"type":"text-start","id":"t_1"}
+{"type":"text-delta","id":"t_1","delta":"I'll "}
+{"type":"text-delta","id":"t_1","delta":"measure "}
+{"type":"text-delta","id":"t_1","delta":"the "}
+{"type":"text-delta","id":"t_1","delta":"waits "}
+{"type":"text-delta","id":"t_1","delta":"between "}
+{"type":"text-delta","id":"t_1","delta":"steps "}
+{"type":"text-delta","id":"t_1","delta":"for "}
+{"type":"text-delta","id":"t_1","delta":"orders."}
+{"type":"text-end","id":"t_1"}
+{"type":"tool-input-start","toolCallId":"call_0","toolName":"todo_write"}
+{"type":"tool-input-delta","toolCallId":"call_0","inputTextDelta":"{\"todos\": [{\"id\": \"1\", \"content\": \"Find the longest waits\", \"status\": \"in_progre"}
+{"type":"tool-input-delta","toolCallId":"call_0","inputTextDelta":"ss\"}, {\"id\": \"2\", \"content\": \"Explain the business cause\", \"status\": \"pending\"}]}"}
+{"type":"tool-input-available","toolCallId":"call_0","toolName":"todo_write","input":{"todos":[{"id":"1","content":"Find the longest waits","status":"in_progress"},{"id":"2","content":"Explain the business cause","status":"pending"}]}}
+{"type":"finish-step"}
+{"type":"data-todos","id":"todos","data":{"todos":[{"id":"1","content":"Find the longest waits","status":"in_progress"},{"id":"2","content":"Explain the business cause","status":"pending"}]}}
+{"type":"tool-output-available","toolCallId":"call_0","output":{"kind":"todos","count":2}}
+{"type":"start-step"}
+{"type":"tool-input-start","toolCallId":"call_1","toolName":"run_analysis"}
+{"type":"tool-input-delta","toolCallId":"call_1","inputTextDelta":"{\"analysis\": \"bottlenecks\", \"object_type\": \"ord"}
+{"type":"tool-input-delta","toolCallId":"call_1","inputTextDelta":"ers\", \"params\": {\"top_k\": 8, \"min_support\": 30}}"}
+{"type":"tool-input-available","toolCallId":"call_1","toolName":"run_analysis","input":{"analysis":"bottlenecks","object_type":"orders","params":{"top_k":8,"min_support":30}}}
+{"type":"finish-step"}
+{"type":"data-status","data":{"toolCallId":"call_1","phase":"running_analysis","message":"Running bottlenecks…"},"transient":true}
+{"type":"tool-output-available","toolCallId":"call_1","output":{"kind":"analysis","analysis":"bottlenecks","objectType":"orders","unitLabel":"per order","engine":"sql","blocks":[{"spec":{"type":"hbar","title":"Longest waits between steps (order)","resultId":"r_0000000000","caption":"Mean wait between consecutive steps, per order. n = transitions observed; edges with n < 30 hidden.","xKey":"transition","series":[{"key":"days","label":"Mean wait (days)","format":"days1"}]},"status":"ok","data":[{"transition":"confirm order → payment reminder","days":20.0,"n":443},{"transition":"payment reminder → payment reminder","days":20.0,"n":123},{"transition":"confirm order → pay order","days":6.11,"n":1557},{"transition":"payment reminder → pay order","days":5.99,"n":443},{"transition":"place order → confirm order","days":1.21,"n":2000}],"overflow":null}]}}
+{"type":"start-step"}
+{"type":"text-start","id":"t_1"}
+{"type":"text-delta","id":"t_1","delta":"Orders "}
+{"type":"text-delta","id":"t_1","delta":"wait "}
+{"type":"text-delta","id":"t_1","delta":"longest "}
+{"type":"text-delta","id":"t_1","delta":"between "}
+{"type":"text-delta","id":"t_1","delta":"confirmation "}
+{"type":"text-delta","id":"t_1","delta":"and "}
+{"type":"text-delta","id":"t_1","delta":"the "}
+{"type":"text-delta","id":"t_1","delta":"first "}
+{"type":"text-delta","id":"t_1","delta":"payment "}
+{"type":"text-delta","id":"t_1","delta":"reminder: "}
+{"type":"text-delta","id":"t_1","delta":"about "}
+{"type":"text-delta","id":"t_1","delta":"20 "}
+{"type":"text-delta","id":"t_1","delta":"days "}
+{"type":"text-delta","id":"t_1","delta":"across "}
+{"type":"text-delta","id":"t_1","delta":"443 "}
+{"type":"text-delta","id":"t_1","delta":"orders. "}
+{"type":"text-delta","id":"t_1","delta":"That "}
+{"type":"text-delta","id":"t_1","delta":"wait "}
+{"type":"text-delta","id":"t_1","delta":"is "}
+{"type":"text-delta","id":"t_1","delta":"the "}
+{"type":"text-delta","id":"t_1","delta":"payment "}
+{"type":"text-delta","id":"t_1","delta":"term "}
+{"type":"text-delta","id":"t_1","delta":"plus "}
+{"type":"text-delta","id":"t_1","delta":"the "}
+{"type":"text-delta","id":"t_1","delta":"time "}
+{"type":"text-delta","id":"t_1","delta":"the "}
+{"type":"text-delta","id":"t_1","delta":"team "}
+{"type":"text-delta","id":"t_1","delta":"takes "}
+{"type":"text-delta","id":"t_1","delta":"to "}
+{"type":"text-delta","id":"t_1","delta":"chase; "}
+{"type":"text-delta","id":"t_1","delta":"it "}
+{"type":"text-delta","id":"t_1","delta":"is "}
+{"type":"text-delta","id":"t_1","delta":"the "}
+{"type":"text-delta","id":"t_1","delta":"clearest "}
+{"type":"text-delta","id":"t_1","delta":"candidate "}
+{"type":"text-delta","id":"t_1","delta":"for "}
+{"type":"text-delta","id":"t_1","delta":"automated "}
+{"type":"text-delta","id":"t_1","delta":"dunning."}
+{"type":"text-end","id":"t_1"}
+{"type":"finish-step"}
+{"type":"data-usage","data":{"llmCalls":3,"toolCalls":2,"inputTokens":4200,"outputTokens":200,"costUsd":0.00052,"limitHit":null,"model":"anthropic/claude-haiku-5.5"}}
+{"type":"finish"}
