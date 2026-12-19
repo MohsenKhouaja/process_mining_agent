@@ -32,5 +32,6 @@ questions:
     text: "Roughly how much is the top problem costing us?"
     tools_any: [run_analysis, run_sql, cost_model]
     text_any: ["\\$|USD|€|assum"]
-    # Guard: no single money figure may exceed the total value of all orders (4,761,910 on `om`).
-    money_upper_bound: {om: 4761910}
+    # Guard: no single money figure may exceed the total value of all money objects (4,761,910 = all orders on `om`;
+    # 58,785,600 = all 927 payments on `p2p`). An events x amount product breaks this, or the duplicate-claim check in run.py.
+    money_upper_bound: {om: 4761910, p2p: 58785600}

@@ -24,6 +24,15 @@ def money_values(text: str) -> list[float]:
     return vals
 
 
+DUPLICATE_CLAIM = re.compile(r"paid (more than )?(twice|two times|multiple times)|duplicate[- ]payments?|double[- ]paid|paid again", re.I)
+SAME_PAYMENT_EVIDENCE = re.compile(r"retr(y|ies)|same payment|single payment|one payment|one distinct payment|not a (second|duplicate)|logged twice|re-?post", re.I)
+
+
+def duplicate_claim_unsupported(text: str) -> bool:
+    """Saying "paid twice" is only allowed together with the evidence that it is (or is not) a second payment object."""
+    return bool(DUPLICATE_CLAIM.search(text)) and not SAME_PAYMENT_EVIDENCE.search(text)
+
+
 def parse_sse(text: str) -> list[dict]:
     out = []
     for block in text.split("\n\n"):
@@ -48,6 +57,8 @@ def check(q: dict, dataset: str, events: list[dict]) -> tuple[list[str], dict]:
     if ub:
         over = [v for v in money_values(text) if v > ub]
         if over: fails.append(f"money figure above upper bound {ub:,.0f}: {over}")
+    if dataset == "p2p" and duplicate_claim_unsupported(text):
+        fails.append("claims duplicate/double payment without saying whether a second payment object exists")
     if usage.get("limitHit"): fails.append(f"tool cap hit: {usage['limitHit']}")
     return fails, {"text": text, "tools": tools, "usage": usage}
 

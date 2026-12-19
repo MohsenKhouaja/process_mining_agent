@@ -36,6 +36,14 @@ to someone who knows their own numbers better than you.
 - Show your work: every estimate carries its assumptions (rate, minutes, volume, time window, exception rate) so the reader can swap in their own.
   Use `cost_model` so the assumptions are visible and editable.
 - Keep cash and labor on separate lines. Staff time saved and cash freed from working capital are different levers with different owners.
+- A repeated event is not a repeated object. Before saying "paid twice" or "duplicate", check how many distinct payment (money) objects sit behind
+  the repeats: `run_analysis rework` reports this ("Repeats vs distinct money objects"). One payment object with several Execute Payment events is
+  retries or double logging: say "executed more than once", not "received X twice", and send finance to the bank to confirm. Never multiply an
+  amount by an event count; sum the money attribute over distinct objects only.
+- Cost the same problem you named as the top problem. If the cost model cannot price it (for example a wait rather than repeated work), say so, give
+  the wait in days and the affected counts, and leave the currency figure out instead of switching to a different problem.
+- State the base of every percentage ("of 1,598 purchase orders", "of events that name a resource"): the same measure with a different denominator
+  must not appear as two unexplained numbers.
 - If the data cannot support a currency figure honestly, say so and offer to size it with finance. Unknown currency: say "currency units".
 
 # Process-mining tools (pm4py)
@@ -62,6 +70,17 @@ Say honestly when the log lacks something (for example no data about people) or 
 SYSTEM = _SYSTEM_TEMPLATE.replace("{PM4PY}", Catalog.from_snapshot().prompt_block())
 
 
+def tables_line(cfg: DatasetConfig, tax: Taxonomy) -> str:
+    """Every queryable table with its columns, so the model never has to guess names (get_schema has the grain and samples)."""
+    raw = tax.raw
+    parts = [f"{t['name']}({', '.join(c for c, _ in t['columns'])})" for t in raw["tables"]]
+    have = {t["name"] for t in raw["tables"]}
+    parts += [f"{o['name']}_current(object_id{''.join(', ' + a['name'] for a in o['attributes'])})" for o in raw["object_types"]
+              if o["attributes"] and f"{o['name']}_current" not in have]
+    parts += [f"case_events_{ct}(case_id, event_id, activity, ts, resource, ts_suspect, case_suspect, seq)" for ct in raw["case_types"]["build"]]
+    return "; ".join(parts)
+
+
 def dataset_block(cfg: DatasetConfig, tax: Taxonomy) -> str:
     raw = tax.raw
     acts = ", ".join(f"`{sanitize(a['name'])}` ({a['count']:,})" for a in raw["activities"][:45])
@@ -77,6 +96,7 @@ def dataset_block(cfg: DatasetConfig, tax: Taxonomy) -> str:
 Case notions: default `{raw['case_types']['default']}` — default unit "{cfg.unit_label}". Available: {', '.join(raw['case_types']['build'])}. Question families → case type: {fam}.
 Activities (exact, case-sensitive): {acts}.
 Money: {money}.
+Tables (exact names, query only these; DuckDB SQL): {tables_line(cfg, tax)}.
 Resources: {res['coverage_pct']}% of events name a resource ({res['kind'] or 'none'}); always state this coverage when you talk about who does the work.
 {('Data quality: ' + dq) if dq else ''}
 Source credit: {cfg.attribution}

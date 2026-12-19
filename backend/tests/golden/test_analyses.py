@@ -117,3 +117,19 @@ async def test_durations_and_throughput_shapes(engines):
 async def test_bpic19_durations_exclude_suspect_cases(engines):
     out = await engines("bpic19").analyse("durations")
     assert sum(r[1] for r in block(out, "histogram").rows) == 6922 - 45
+
+
+async def test_p2p_rework_separates_repeated_events_from_distinct_payments(engines):
+    out = await engines("p2p").analyse("rework")
+    tb = next(b for b in out.blocks if b.spec["title"] == "Repeats vs distinct money objects")
+    row = dict(zip(tb.columns, next(r for r in tb.rows if r[0] == "Execute Payment" and r[1] == "payment")))
+    assert (row["cases_repeating"], row["extra_events"], row["cases_with_several_objects"]) == (315, 394, 0)
+    assert (row["distinct_objects"], row["amount_distinct"]) == (188, 12465750.0)   # 315 POs share 188 payment objects
+    text = " ".join(out.digest)
+    assert "not a second payment" in text and "12,465,750" in text
+    assert "42" not in text.replace("12,465,750", "")                                # never events x amount
+
+
+async def test_om_rework_has_no_money_overlay_when_money_objects_are_case_notions(engines):
+    out = await engines("om").analyse("rework", "orders")
+    assert all(b.spec["title"] != "Repeats vs distinct money objects" for b in out.blocks)

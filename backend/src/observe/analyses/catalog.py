@@ -302,7 +302,65 @@ class AnalysisEngine:
                   (("Repeats: " + "; ".join(f"{a} +{e:,} extra in {c:,} cases" for a, e, c in rows)) if rows
                    else "No activity repeats within a case.")
                   + " Repeats can be legitimate (e.g. split shipments) or waste; judge from the business meaning."]
-        return self._out("rework", "sql", [stat, bar], digest)
+        blocks = [stat, bar]
+        overlay = await self._repeat_money(t, [a for a, _, _ in rows])
+        if overlay:
+            blocks.append(overlay[0])
+            digest += overlay[1]
+        return self._out("rework", "sql", blocks, digest)
+
+    async def _repeat_money(self, t: str, activities: list[str]) -> tuple[RawBlock, list[str]] | None:
+        """For repeated steps: how many *distinct* money-carrying objects sit behind the repeated events.
+
+        A repeated event is not a repeated object (a payment executed three times is still one payment); amounts are
+        summed over distinct objects, never events x amount. Money objects that are themselves case notions are skipped:
+        they are already counted per case, so there is no event-vs-object ambiguity.
+        """
+        money = [m for m in self.cfg.money if m.object_type not in self.cfg.case_types.build]
+        if not money or not activities:
+            return None
+        acts = ", ".join("'" + a.replace("'", "''") + "'" for a in activities)
+        rows: list[list[Any]] = []
+        cols = ["activity", "money_object", "cases_repeating", "extra_events", "cases_with_several_objects", "distinct_objects", "amount_distinct"]
+        types = ["VARCHAR", "VARCHAR", "BIGINT", "BIGINT", "BIGINT", "BIGINT", "DOUBLE"]
+        grains: dict[str, str] = {}
+        for m in money:
+            r = await self._q(f"""with {_ce(t)}, rep as (select case_id, activity, count(*) k from ce where activity in ({acts})
+                                                    group by 1, 2 having count(*) > 1),
+                  lk as (select r.case_id, r.activity, r.k, eo.object_id from rep r
+                         join ce on ce.case_id = r.case_id and ce.activity = r.activity
+                         join event_objects eo on eo.event_id = ce.event_id and eo.object_type = '{m.object_type}'),
+                  per as (select case_id, activity, any_value(k) k, count(distinct object_id) n_obj from lk group by 1, 2),
+                  agg as (select activity, count(*) cases_repeating, sum(k - 1)::bigint extra_events,
+                                 count(*) filter (where n_obj > 1) cases_with_several_objects from per group by 1),
+                  dist as (select d.activity, count(*) distinct_objects, coalesce(sum(c.{m.attribute}), 0) amount_distinct
+                           from (select distinct activity, object_id from lk) d
+                           left join {m.object_type}_current c on c.object_id = d.object_id group by 1)
+                  select agg.activity, '{m.object_type}', cases_repeating, extra_events, cases_with_several_objects,
+                         distinct_objects, amount_distinct
+                  from agg join dist using (activity) order by extra_events desc, agg.activity""")
+            if r.rows:
+                rows += [list(x) for x in r.rows]
+                grains[m.object_type] = f"{m.object_type}.{m.attribute} ({m.grain})"
+        if not rows:
+            return None
+        block = RawBlock({"type": "table", "title": "Repeats vs distinct money objects",
+                          "caption": "A repeated event is not necessarily a second payment: compare the objects behind the repeats. Amounts are summed over distinct objects.",
+                          "columns": [{"key": "activity", "label": "Repeated step"}, {"key": "money_object", "label": "Money object"},
+                                      {"key": "cases_repeating", "label": f"{_noun(t).capitalize()}s repeating", "format": "integer"},
+                                      {"key": "extra_events", "label": "Extra events", "format": "integer"},
+                                      {"key": "cases_with_several_objects", "label": "With >1 object", "format": "integer"},
+                                      {"key": "distinct_objects", "label": "Distinct objects", "format": "integer"},
+                                      {"key": "amount_distinct", "label": "Amount (distinct objects)", "format": "integer"}]},
+                         cols, types, rows, total=len(rows))
+        digest = []
+        for a, mo, cases, extra, multi, dist, amt in rows:
+            verdict = (f"{multi:,} of them have more than one {mo}, so a genuine duplicate is possible there" if multi
+                       else f"none has a second {mo} (each has exactly one): these are repeated events on the same {mo}, not a second {mo} "
+                            "(retries, re-posting or logging twice). Do not call it a duplicate payment unless the bank confirms")
+            digest.append(f"{a}: {cases:,} {_noun(t)}s repeat it (+{extra:,} extra events) across {dist:,} distinct {mo} objects; {verdict}. "
+                          f"{grains[mo].split(' (')[0]} summed over those {dist:,} distinct {mo} objects = {amt:,.0f} (value touched; never events x amount).")
+        return block, digest
 
     # ------------------------------------------------------------------ resources
     async def _resources(self, t: str, p: AnalysisParams) -> AnalysisOutput:
