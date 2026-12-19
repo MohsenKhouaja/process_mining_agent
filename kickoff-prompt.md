@@ -7,9 +7,9 @@
 
 ## Who I am and why this project exists
 
-I'm building a portfolio project to get the attention of a startup called **ContextPath**. This is not a take-home assignment. The goal is a project that sits *close to* what they do, shows I understand their problem space, and doesn't look like a clone of their product or site.
+I'm building a standalone portfolio project in the process-intelligence space. This is not a take-home assignment. The goal is a project that shows I understand the problem space and doesn't look like a clone of any existing product or site.
 
-### What ContextPath does (my understanding, from public info)
+### The problem space (a reference product, from public info)
 
 - Their software helps businesses decide which tasks to automate, and keeps AI tools current as teams change how they work.
 - It observes how work actually happens across a company's tools (email, ERP, CRM, billing, spreadsheets, chat), anonymously, and builds one unified picture of operations.
@@ -72,7 +72,7 @@ Design notes for the planner:
 ### Chosen dataset (researched 2026-12-16, both OCEL 2.0, both CC BY 4.0)
 
 **Main: Order Management (OCEL 2.0)** — Zenodo record 8428112.
-- Why: it's the canonical OCEL 2.0 running example (so it loads cleanly — the pm4py MCP even ships it as `examples/order-management.jsonocel`), and it *is* an order-to-cash process, which is ContextPath's headline ($16M "Order to cash").
+- Why: it's the canonical OCEL 2.0 running example (so it loads cleanly — the pm4py MCP even ships it as `examples/order-management.jsonocel`), and it *is* an order-to-cash process, which is the reference product's headline process ($16M "Order to cash").
 - Fits our analyses: **6 object types** — customers, orders, products, items, packages, **employees** — and **11 activities** (place order, confirm order, pay order, pick item, create package, send package, failed delivery, package delivered, reorder item, item out of stock, payment reminder). **21,008 events, 10,840 objects.**
 - Has the two attributes we need: **who** (an `employees` object type, linked via qualifiers like "primarySalesRep", "packed by", "shipped by") and **money** (each product has a price).
 - Files: `.json` (12.6 MB), `.xml`, `.sqlite` (30.6 MB). **Caveats to handle:** (a) the file is named `.json`, not `.jsonocel` — may need renaming for the MCP; (b) the "who" is carried as **object relations/qualifiers, not a flat `org:resource` event attribute**, so the organizational/handover tools will likely need the **flattened** log with employee mapped to resource — confirm during the tooling check.
@@ -125,7 +125,7 @@ Do **not** write code yet. Work through these in order, asking me questions wher
    - milestones, each ending in something demoable, smallest first,
    - the 5–10 demo questions the finished agent should answer well, in the spirit of: "Which process costs us the most per year, and why?", "What share of orders leave the standard path, and what do those cost compared with the rest?", "Where is data entered twice?", "Which approvals wait the longest, and who are they waiting on?", "Which orders are priced under list, and who approved them?", "If we automated step X, what would we save per order?",
    - risks and open questions,
-   - what would make ContextPath notice it (the pitch in one paragraph, and how it stays clearly distinct from their product).
+   - what makes it stand out (the pitch in one paragraph, and how it stays clearly distinct from existing products).
 
 Give options with a clear recommendation rather than an exhaustive survey. Challenge my assumptions where they look wrong.
 

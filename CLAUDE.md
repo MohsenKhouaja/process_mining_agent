@@ -1,10 +1,10 @@
-# ContextPath "Observe" — build charter
+# Observe — build charter
 
 A chat assistant that reads a company's object-centric event log (OCEL 2.0) and answers business
 "what should we automate / where is the money leaking" questions. It is backed by a **DuckDB SQL
 tool** and a **pm4py process-mining tool**, with an **assistant-ui** frontend (Next.js + shadcn
-charts) on **Vercel** and a **FastAPI** backend on **AWS EC2**. Portfolio piece aimed at the startup
-ContextPath. The repo is **private** (since 2026-12-18), but the **live demo is public**, see the
+charts) on **Vercel** and a **FastAPI** backend on **AWS EC2**. Standalone portfolio piece.
+The repo is **private** (since 2026-12-18), but the **live demo is public**, see the
 relaxed licensing section below. Default model: **Claude Haiku 5.5** via OpenRouter (user's choice,
 2026-12-19).
 

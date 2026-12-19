@@ -1,10 +1,10 @@
-# Kickoff prompt: build the whole ContextPath "Observe" platform
+# Kickoff prompt: build the whole Observe platform
 
-Paste everything below the line into a new Claude Code session opened in `/home/asus/Desktop/contextpath`.
+Paste everything below the line into a new Claude Code session opened in the repository root.
 
 ---
 
-You are building the entire ContextPath "Observe" platform end to end, in one long autonomous run. I am away from
+You are building the entire Observe platform end to end, in one long autonomous run. I am away from
 the computer and will not answer questions. Make reasonable choices, write each one down in `DECISIONS.md` (one line
 each, with the reason), and keep going. When I come back, I want a working platform.
 

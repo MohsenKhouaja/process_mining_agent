@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
+import { Mascot } from "@/components/brand/Mascot";
 import type { ChatState } from "@/lib/useObserveChat";
 import { Composer } from "./Composer";
 import { KindPill } from "./Header";
@@ -25,7 +26,10 @@ export function Welcome({ chat }: { chat: ChatState }) {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-8 sm:px-6 sm:pt-12">
-          <KindPill kind={d.kind} />
+          <div className="flex items-center gap-3">
+            <Mascot className="size-11" label="Observe" />
+            <KindPill kind={d.kind} />
+          </div>
           <h1 className="mt-4 text-[1.875rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.5rem]">{d.title}</h1>
           <p className="mt-4 max-w-[62ch] text-[1.0625rem] leading-relaxed text-muted-foreground">{d.story ?? d.description}</p>
 

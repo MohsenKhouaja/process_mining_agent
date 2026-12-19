@@ -1,4 +1,4 @@
-# pm4py output → UI mapping (ContextPath "Observe")
+# pm4py output → UI mapping (Observe)
 
 **Dataset:** `order_management.sqlite` (OCEL 2.0, Order-to-Cash).
 **Flattened object type:** `items` — chosen over `orders` because the item/fulfilment view is the only flatten that exposes the full end-to-end process (all 11 activities, picking + packaging + delivery + payment + reorder/out-of-stock + failed-delivery rework). Flattening on `orders` collapses to just 4 order-lifecycle activities / 5 variants, too thin to exercise the chart whitelist.
