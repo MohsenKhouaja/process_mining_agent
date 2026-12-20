@@ -89,7 +89,7 @@ export function ToolStep({ toolCallId }: { toolCallId: string }) {
   }
 
   if (o.kind === "pm4py") {
-    const label = pm4pyLabel(o.tool ?? (part.input as { tool?: unknown } | null)?.tool, o.caseType);
+    const label = pm4pyLabel(o.tool ?? (part.input as { tool?: unknown } | null)?.tool);
     return (
       <details className="group rounded-lg border bg-card/50 open:bg-card">
         <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg px-3 py-2 hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
@@ -99,7 +99,7 @@ export function ToolStep({ toolCallId }: { toolCallId: string }) {
           </div>
         </summary>
         <div className="space-y-2 border-t px-3 pb-3 pt-3">
-          <pre tabIndex={0} aria-label="pm4py output" className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-mono text-xs leading-relaxed">
+          <pre tabIndex={0} aria-label="Step details" className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-mono text-xs leading-relaxed">
             {o.text || "(no output)"}
           </pre>
           {o.truncated && <p className="text-xs text-muted-foreground">Output shortened.</p>}

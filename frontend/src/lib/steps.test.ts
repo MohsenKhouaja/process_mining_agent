@@ -4,16 +4,23 @@ import type { ToolPart } from "./wire/reducer";
 import { KNOWN_KINDS, ToolOutput } from "./wire/schema";
 
 describe("pm4py step label", () => {
-  it("turns underscores into spaces", () => expect(pm4pyLabel("get_variants")).toBe("pm4py · get variants"));
-  it("adds the case type when set", () => expect(pm4pyLabel("get_variants", "orders")).toBe("pm4py · get variants · per orders"));
-  it("ignores an empty or missing case type and tool", () => {
-    expect(pm4pyLabel("x", "")).toBe("pm4py · x");
-    expect(pm4pyLabel(undefined, null)).toBe("pm4py");
+  it("says what the step looked at in plain words, never the tool name", () => {
+    expect(pm4pyLabel("get_variants")).toBe("The usual routes");
+    expect(pm4pyLabel("discover_handover_network")).toBe("Who passes work to whom");
+    expect(pm4pyLabel("discover_temporal_profile")).toBe("Time between steps");
   });
-  it("is used for the streaming tool input (case_type snake case on the wire)", () => {
-    expect(stepLabel("pm4py", { tool: "discover_temporal_profile", args: {}, case_type: "items" })).toBe("pm4py · discover temporal profile · per items");
-    expect(stepLabel("pm4py", { tool: "get_var" })).toBe("pm4py · get var"); // partial input while streaming
-    expect(stepLabel("pm4py", undefined)).toBe("pm4py");
+  it("falls back to a plain phrase for a tool it does not know, or a missing one", () => {
+    expect(pm4pyLabel("x")).toBe("Looked closer at the process");
+    expect(pm4pyLabel(undefined)).toBe("Looked closer at the process");
+  });
+  it("is used for the streaming tool input", () => {
+    expect(stepLabel("pm4py", { tool: "discover_temporal_profile", args: {}, case_type: "items" })).toBe("Time between steps");
+    expect(stepLabel("pm4py", { tool: "get_var" })).toBe("Looked closer at the process"); // partial input while streaming
+    expect(stepLabel("pm4py", undefined)).toBe("Looked closer at the process");
+  });
+  it("labels the other steps without technical words", () => {
+    for (const [tool, input] of [["get_schema", {}], ["run_sql", {}], ["run_analysis", { analysis: "variants" }], ["run_analysis", { analysis: "bottlenecks" }]] as const)
+      expect(stepLabel(tool, input)).not.toMatch(/schema|quer|analysis|cases/i);
   });
 });
 

@@ -96,6 +96,44 @@ def ocel_warnings(sql: str, tax: Taxonomy) -> list[str]:
     return out
 
 
+_EVENT_GRAIN = ("events", "event_objects", "event_attributes")
+
+
+def _is_event_grain(name: str) -> bool:
+    return name in _EVENT_GRAIN or name.startswith("case_events_")
+
+
+def fanout_warnings(sql: str) -> list[str]:
+    """Flag SUM over a one-row-per-object money column (`<type>_current`) taken in the same SELECT that joins event-grain rows:
+    an object matching several events is then added once per event (the 1.03M -> 1.34M bug seen live)."""
+    try:
+        tree = sqlglot.parse_one(sql, read="duckdb")
+    except SqlglotError:
+        return []
+    if tree is None:
+        return []
+    out: list[str] = []
+    for sel in tree.find_all(exp.Select):
+        sources = [sel.args.get("from_") or sel.args.get("from")] + list(sel.args.get("joins") or [])
+        tables = [t for src in sources if src is not None for t in [src.this] if isinstance(t, exp.Table)]
+        names = {(t.alias_or_name or t.name).lower(): t.name.lower() for t in tables}
+        events = sorted({n for n in names.values() if _is_event_grain(n)})
+        current = {a: n for a, n in names.items() if n.endswith("_current")}
+        if not events or not current:
+            continue
+        for agg in sel.find_all(exp.Sum):
+            if agg.find_ancestor(exp.Select) is not sel:
+                continue
+            for col in agg.find_all(exp.Column):
+                tbl = current.get(col.table.lower()) if col.table else (next(iter(current.values())) if len(current) == 1 else None)
+                if tbl:
+                    out.append(f"SUM({sanitize(col.sql())}) adds up a once-per-object amount from {tbl} after joining it to {', '.join(events)}: "
+                               f"an object with several matching event rows is counted more than once, so the total is too high. "
+                               f"Sum over distinct objects instead: SELECT SUM({sanitize(col.name)}) FROM {tbl} WHERE object_id IN (SELECT ...).")
+                    break
+    return list(dict.fromkeys(out))
+
+
 def warnings_block(warnings: list[str]) -> str:
     if not warnings:
         return ""

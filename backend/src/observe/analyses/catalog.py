@@ -463,7 +463,7 @@ class AnalysisEngine:
                        else f"none has a second {mo} (each has exactly one): these are repeated events on the same {mo}, not a second {mo} "
                             "(retries, re-posting or logging twice). Do not call it a duplicate payment unless the bank confirms")
             digest.append(f"{a}: {cases:,} {_noun(t)}s repeat it (+{extra:,} extra events) across {dist:,} distinct {mo} objects; {verdict}. "
-                          f"{grains[mo].split(' (')[0]} summed over those {dist:,} distinct {mo} objects = {amt:,.0f} (value touched; never events x amount).")
+                          f"{grains[mo].split(' (')[0]} summed over those {dist:,} distinct {mo} objects = {amt:,.0f} (money involved, not money lost; never events x amount).")
         return block, digest
 
     # ------------------------------------------------------------------ resources

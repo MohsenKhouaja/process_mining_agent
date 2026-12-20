@@ -94,3 +94,40 @@ def test_system_prompt_carries_no_answers_from_any_dataset():
     for ds_id, cfg in load_datasets().items():
         acts = [a["name"] for a in Taxonomy.load(cfg.prepared_dir).raw["activities"]]
         assert [a for a in acts if a.lower() in SYSTEM.lower()] == [], ds_id
+
+
+def test_system_prompt_writes_for_a_manager_who_knows_nothing_about_process_mining():
+    s = SYSTEM.lower()
+    assert "# how you write" in s
+    assert "no process-mining or database knowledge" in s
+    for jargon in ("case", "event", "variant", "resource", "object", "n="):   # each has a plain-word translation
+        assert f"`{jargon}`" in s
+    assert "never talk about your tools" in s
+
+
+def test_system_prompt_drops_the_lines_that_made_answers_formulaic():
+    s = SYSTEM.lower()
+    assert '"your team decides"' not in s                  # became boilerplate in every answer
+    assert 'say "currency units"' not in s
+    assert 'say which unit you counted in the answer' not in s   # produced "I counted per purchase order"
+    assert "bold" in s and "label" in s                    # no bold lead-ins on every bullet, no "caveat:" labels
+
+
+def test_answers_are_short_by_default_and_longer_only_when_the_user_asks():
+    s = SYSTEM.lower()
+    assert "short by default" in s
+    assert "under 200 words" not in s and "80 words" not in s   # no word count: as long as a plain explanation needs
+    assert "no\n  word limit" in s or "no word limit" in s
+    assert "asks for more" in s                              # detail comes on request, in a follow-up
+    assert "do not end with an offer" in s                   # no "want me to dig deeper?" tail on every answer
+
+
+def test_plain_words_change_the_wording_never_the_unit_counted():
+    s = SYSTEM.lower()
+    i = s.index("`case` →")
+    assert "never which thing you count" in s[i:i + 400]     # "case → order" once pulled a path question onto orders instead of items
+
+
+def test_standard_path_share_is_counted_on_items_even_when_the_question_asks_about_cost():
+    s = SYSTEM.lower()
+    assert "even when\n  it also asks what that costs" in s or "even when it also asks what that costs" in s
