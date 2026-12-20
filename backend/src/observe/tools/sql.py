@@ -13,7 +13,7 @@ from observe.sql.errors import SqlError, SqlFailure
 from observe.sql.format import format_preview
 from observe.sql.validate import structural_check
 from observe.sql.warnings import ocel_warnings, warnings_block
-from observe.tools.base import (MAX_RUN_SQL, MAX_SAME_SQL_FAILURES, ToolContext, ToolResult, fingerprint)
+from observe.tools.base import MAX_SAME_SQL_FAILURES, ToolContext, ToolResult, fingerprint
 
 PREVIEW_ROWS = 20
 
@@ -35,11 +35,6 @@ def _error_artifact(purpose: str, query: str, e: SqlError) -> dict[str, Any]:
 async def run_sql(ctx: ToolContext, query: str, purpose: str = "") -> ToolResult:
     turn = ctx.turn
     purpose = (purpose or "Run a query")[:120]
-    if turn["run_sql_calls"] >= MAX_RUN_SQL:
-        turn["limit_hit"] = turn["limit_hit"] or "run_sql"
-        return ToolResult(f"Budget reached: at most {MAX_RUN_SQL} SQL queries per question. Answer now from what you have "
-                          "and say what you could not check.", {"kind": "sql", "status": "error", "purpose": purpose, "query": query,
-                          "error": {"kind": "fatal", "stage": "structure", "errorType": "BudgetReached", "message": "SQL budget reached for this question."}}, is_error=True)
     fp = fingerprint(query)
     if turn["last_failed_sql_fp"] == fp and turn["consecutive_sql_failures"] >= MAX_SAME_SQL_FAILURES:
         e = SqlError(kind="fatal", stage="structure", error_type="RepeatedFailure",
@@ -60,7 +55,7 @@ async def run_sql(ctx: ToolContext, query: str, purpose: str = "") -> ToolResult
             return ToolResult(e.to_tool_message(), _error_artifact(purpose, query, e), is_error=True)
         return fail(SqlError(kind="retryable" if "one statement" in g.reason.lower() or "empty" in g.reason.lower() else "fatal",
                              stage="structure", error_type="StructureCheck", message=g.reason), query)
-    turn["run_sql_calls"] += 1    # only queries that reach DuckDB spend the SQL budget
+    turn["run_sql_calls"] = turn.get("run_sql_calls", 0) + 1    # a statistic for the usage event, not a limit
     sql = g.sql
     sql_client = ctx.rt.sql
     try:

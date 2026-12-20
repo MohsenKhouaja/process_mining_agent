@@ -24,7 +24,7 @@ export function Welcome({ chat }: { chat: ChatState }) {
   const others = chat.datasets.filter((x) => x.id !== d.id);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-8 sm:px-6 sm:pt-12">
           <div className="flex items-center gap-3">
             <Mascot className="size-11" label="Observe" />

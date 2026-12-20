@@ -18,8 +18,11 @@ Every endpoint is same-origin under `/api` (a Vercel route handler proxies `/api
 |---|---|---|
 | `GET /api/datasets` | dataset registry for the selector | `200 DatasetList` |
 | `POST /api/threads` | create a thread bound to a dataset | `201 Thread` |
-| `GET /api/threads/{threadId}` | thread metadata + message history (reload) | `200 ThreadWithMessages` |
-| `POST /api/chat` | send one user message, stream the turn | `200 text/event-stream` (§3) |
+| `GET /api/threads/{threadId}` | thread metadata + message history (reload); `running: true` while a turn is in progress | `200 ThreadWithMessages` |
+| `POST /api/chat` | send one user message, stream the turn (`retry: true` re-asks the last question in place of the failed answer) | `200 text/event-stream` (§3) |
+| `GET /api/threads/{threadId}/stream?from=n&turn=id` | reattach to the thread's turn: replay events from index `n`, then follow it live (§3.3) | `200 text/event-stream`, `204` if no turn or `turn` is not the current one |
+| `POST /api/threads/{threadId}/cancel` | Stop button: cancel the running turn (closing the connection does not); replies once it has stopped | `200 {"cancelled": bool}` |
+| `POST /api/threads/{threadId}/cost` | cost card what-if: recompute an estimate with the user's assumptions, no model call (§5.5) | `200 CostOutput`, `409` while a turn runs |
 | `GET /api/results/{resultId}?threadId=…&offset=0&limit=200` | rows behind a resultId (re-render, "show all rows" in a table) | `200 ResultPage` |
 | `GET /api/healthz` | liveness + MCP health | `200 {"ok":true,"mcp":{"pm4py":"up",…}}` |
 
@@ -86,6 +89,19 @@ Response headers: `content-type: text/event-stream`, `cache-control: no-cache`, 
 | `finish` | `{}` | last event before `[DONE]` |
 
 Tool names: `get_schema`, `run_sql`, `run_analysis`, `render_chart`, `cost_model`, `todo_write`. **Not** `execute_sql`; `frontend-prompt.md` is stale on this.
+
+### 3.3 Turns outlive their request (time slices and reattach)
+
+A turn runs on the backend as its own task; HTTP responses only follow it. Each response ends after
+`OBSERVE_STREAM_SLICE_S` (default 250 s, under the Vercel proxy's 300 s limit) with
+`{"type":"data-continue","data":{"from":n,"turn":id},"transient":true}` and no `[DONE]`; `n` counts the events sent so far
+(`data-continue` itself is not counted). The client reattaches with `GET /api/threads/{id}/stream?from=n&turn=id`. Every
+stream response also carries the turn id in an `x-observe-turn` header; a reattach naming a turn that a newer one has
+replaced gets `204`. A cost edit (`POST /cost`) and the start of a turn hold the same per-thread lock, so a question sent
+during an edit waits for it. A dropped
+connection is handled the same way, from the number of events the client has applied. The agent has no time limit;
+only `[DONE]` (after `finish`) ends a turn. Closing the connection never cancels a turn: Stop calls
+`POST /api/threads/{id}/cancel`, which ends the stream with `finish` and keeps the partial answer.
 
 ### 3.2 Shared payload types
 
@@ -311,6 +327,12 @@ If the spec is invalid against the stored result, the output is `{"kind":"chart"
 ```
 
 (Tile values above are placeholders. Never hard-code; they come from the estimate.)
+
+An `estimate` also carries `whatIf`, the editable inputs behind it: `{objectType, automateActivities, exceptionRate,
+currency, activities: [{name, minutes, role}], roles: [{role, rate}], userSet: [...]}`. The UI turns it into inline
+controls; edits go to `POST /api/threads/{id}/cost` with `{toolCallId, objectType, automateActivities, overrides:
+{role_rates?, handling_minutes?, exception_rate?}}` (or `reset: true`), which returns a new `CostOutput`, replaces the
+stored tool output (reloads show the user's numbers) and stores the assumptions in the thread so later turns use them.
 
 `action: "get"` → only the assumptions table block. `action: "set"` → the table with `source: "you"` on changed rows, and `assumptionsChanged: true`.
 

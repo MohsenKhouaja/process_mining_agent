@@ -9,7 +9,7 @@ from observe.mcp import pm4py_run
 from observe.mcp.pm4py_catalog import READ_BACK, RESOURCE_TOOLS
 from observe.mcp.pm4py_text import tidy
 from observe.mcp.supervisor import TransientToolError
-from observe.tools.base import MAX_PM4PY_CALLS, ToolContext, ToolResult
+from observe.tools.base import ToolContext, ToolResult
 
 CATALOG = pm4py_run.CATALOG
 #: The tool names as a schema enum, business-relevant groups first, so the tool definition itself says what pm4py can do.
@@ -36,9 +36,7 @@ async def pm4py(ctx: ToolContext, tool: str, args: dict[str, Any] | None = None,
         # a handle we loaded ourselves (copied from an earlier reply) may have expired or be the wrong variant: refill it
         if k in args and handles.is_base_handle(args[k]):
             args.pop(k)
-    ctx.turn["pm4py_calls"] = ctx.turn.get("pm4py_calls", 0) + 1
-    if ctx.turn["pm4py_calls"] > MAX_PM4PY_CALLS:
-        return ToolResult(f"pm4py budget reached ({MAX_PM4PY_CALLS} calls this question). Answer with what you have.", None, is_error=True)
+    ctx.turn["pm4py_calls"] = ctx.turn.get("pm4py_calls", 0) + 1    # a statistic, not a limit
     cfg = ctx.rt.cfg
     ct = case_type or cfg.case_types.default
     if ct not in cfg.case_types.build:

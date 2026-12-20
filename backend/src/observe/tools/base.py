@@ -1,6 +1,7 @@
 """Shared types for the model-visible tools. Every tool returns (content for the LLM, artifact for the UI)."""
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -14,10 +15,9 @@ from observe.mcp.duck import QueryResult
 from observe.results.store import ResultStore
 from observe.taxonomy import Taxonomy
 
-MAX_TOOL_CALLS = 14
-MAX_RUN_SQL = 6
-MAX_PM4PY_CALLS = 8
-MAX_SAME_SQL_FAILURES = 3
+# The agent explores freely. One loop guard remains: a model that repeats itself forever can't drain the API key.
+MAX_TOOL_CALLS = int(os.environ.get("OBSERVE_MAX_TOOL_CALLS", "40"))
+MAX_SAME_SQL_FAILURES = 3   # the identical query failing 3 times in a row is a loop, not exploration
 
 
 class QueryClient(Protocol):

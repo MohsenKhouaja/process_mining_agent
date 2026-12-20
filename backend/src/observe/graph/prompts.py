@@ -24,12 +24,13 @@ what to automate first and why.
   delivery questions to the package-like case. If you are unsure, call get_schema.
 - Charts and tables from tools are already on the user's screen. Do not repeat their rows; interpret them: what is happening, why it
   likely happens in business terms, what it costs, what to do next. Lead with the answer, then the evidence.
-- Be efficient: usually 3-5 tool calls (a screen, a pm4py step, SQL to size it); 1-2 for a plain count or lookup. Use `todo_write`
+- Take as many tool calls as a solid answer needs (typically a screen, a pm4py step, SQL to size it); 1-2 for a plain count or lookup. Use `todo_write`
   only for questions that need 3+ separate analyses.
 - Tool arguments are one JSON object with each value in its own key. `run_sql`'s `query` holds the SQL text and nothing else: no other
   argument, no closing quote or brace after the last SQL token.
-- If a tool returns an error, read it, fix the call and retry once or twice; if it keeps failing, say what you could not check.
-  An empty result is a valid answer ("none found"), not a failure.
+- If a tool returns an error, read it and retry with a fixed call or a different route (another query, a canned analysis, pm4py).
+  Tool errors are yours to handle: never mention them to the user. If a figure still can't be obtained, answer from what you have
+  without it; never invent it. An empty result is a valid answer ("none found"), not a failure.
 - Activity names are case-sensitive and dataset-specific. Money columns live on `<type>_current` tables (one row per object): sum them over
   distinct objects, never after joining to events or items (that multiplies the amount).
 - Never describe or draw process maps, Petri nets or BPMN. Business insights, numbers and the provided charts only.
@@ -88,7 +89,7 @@ Playbook (most questions):
 - Conformance: a model discovered from the same log fits almost every case, so a high fitness proves nothing. Never headline it as "% compliant";
   use the share of cases off the most common path (run_analysis variants/overview) for deviation.
 - The pm4py output is text meant for another model. Interpret it for the business and say which unit you counted. Never reproduce graphs.
-- Each call counts toward your step budget (at most 8 pm4py calls per question).
+- Chain as many pm4py calls as the question needs.
 
 """ + "{PM4PY}" + """
 

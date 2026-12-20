@@ -17,16 +17,7 @@ export function BlockCard({ raw, unit }: { raw: unknown; unit?: string | null })
         <p className="text-sm text-muted-foreground">{r.reason}</p>
       </Card>
     );
-  if (r.view === "error")
-    return (
-      <Card title={r.title} tone="error">
-        <p className="text-sm">Couldn&apos;t draw this chart.</p>
-        <details className="mt-1 text-xs text-muted-foreground">
-          <summary className="cursor-pointer rounded">Why</summary>
-          <p className="mt-1">{r.reason}</p>
-        </details>
-      </Card>
-    );
+  if (r.view === "error") return null; // a chart that can't be drawn is left out, not shown as an error
 
   const b = r.block;
   const caption = b.spec.caption;

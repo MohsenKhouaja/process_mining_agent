@@ -100,8 +100,17 @@ export const AnalysisOutput = z
   })
   .passthrough();
 export const ChartOutput = z.object({ kind: z.literal("chart"), block: ChartBlock }).passthrough();
+export const WhatIfInputs = z.object({
+  objectType: z.string(),
+  automateActivities: z.array(z.string()),
+  exceptionRate: z.number(),
+  currency: z.string(),
+  activities: z.array(z.object({ name: z.string(), minutes: z.number(), role: z.string() })),
+  roles: z.array(z.object({ role: z.string(), rate: z.number() })),
+  userSet: z.array(z.string()),
+});
 export const CostOutput = z
-  .object({ kind: z.literal("cost"), action: z.string().nullish(), blocks: z.array(ChartBlock), assumptionsChanged: z.boolean().nullish() })
+  .object({ kind: z.literal("cost"), action: z.string().nullish(), blocks: z.array(ChartBlock), assumptionsChanged: z.boolean().nullish(), whatIf: WhatIfInputs.nullish() })
   .passthrough();
 export const Pm4pyOutput = z.object({ kind: z.literal("pm4py"), tool: z.string().nullish(), caseType: z.string().nullish(), text: z.string().nullish(), truncated: z.boolean().nullish() }).passthrough();
 export const TodosOutput = z.object({ kind: z.literal("todos"), count: z.number().nullish() }).passthrough();

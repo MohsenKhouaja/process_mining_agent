@@ -161,3 +161,74 @@ async def test_non_strict_streamed_arguments_are_logged_with_the_raw_text(deps, 
     assert state["turn"]["arg_parse_failures"] == 1
     assert any("not strict JSON" in r.getMessage() and "select count(*)" in r.getMessage() for r in caplog.records)
     assert next(e for e in events if e["type"] == "tool-output-available")["output"]["status"] == "ok"
+
+
+def _valid_sequence(messages) -> bool:
+    """Every AI tool call is answered by a ToolMessage before the next human/AI message."""
+    pending: set[str] = set()
+    for m in messages:
+        if m.type == "tool":
+            pending.discard(m.tool_call_id)
+            continue
+        if pending:
+            return False
+        if m.type == "ai":
+            pending = {tc["id"] for tc in m.tool_calls}
+    return not pending
+
+
+async def test_a_turn_cancelled_inside_a_tool_leaves_the_thread_usable(deps, monkeypatch):
+    import asyncio
+
+    from observe.tools import registry
+
+    started = asyncio.Event()
+
+    async def hang(ctx, **kw):
+        started.set()
+        await asyncio.sleep(3600)
+
+    monkeypatch.setattr(registry.BY_NAME["get_schema"], "fn", hang)
+    model = ScriptedChatModel([call("get_schema", {"section": "overview"}, "c_orphan"), say("Fresh answer.")])
+    g = build_graph(deps, MemorySaver(), lambda: model, PROFILE)
+    task = asyncio.create_task(run(g, "first question", thread="th_cancel"))
+    await asyncio.wait_for(started.wait(), 5)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    events, _ = await run(g, "second question", thread="th_cancel")
+    sent = model.seen[-1]["messages"]
+    assert _valid_sequence([m for m in sent if m.type != "system"])
+    orphan = [m for m in sent if m.type == "tool" and m.tool_call_id == "c_orphan"]
+    assert orphan and "cancel" in orphan[0].content.lower()
+    assert "Fresh answer." in "".join(e.get("delta", "") for e in events if e["type"] == "text-delta")
+
+
+async def test_missing_or_invalid_tool_arguments_get_a_field_level_message(deps):
+    model = ScriptedChatModel([
+        call("run_analysis", {"object_type": "orders"}, "c1"),
+        call("run_analysis", {"analysis": "magic"}, "c2"),
+        say("ok"),
+    ])
+    g = build_graph(deps, MemorySaver(), lambda: model, PROFILE)
+    _, state = await run(g, "bad args", thread="th_args")
+    tms = {m.tool_call_id: m.content for m in state["messages"] if m.type == "tool"}
+    assert "analysis" in tms["c1"] and "internally" not in tms["c1"]
+    assert "analysis" in tms["c2"] and "internally" not in tms["c2"]
+
+
+async def test_runner_retry_replaces_the_failed_question_in_the_model_history(deps):
+    from observe.api.runner import AgentRunner
+
+    def boom(messages):
+        raise RuntimeError("provider down")
+
+    model = ScriptedChatModel([boom, say("Second try worked.")])
+    g = build_graph(deps, MemorySaver(), lambda: model, PROFILE)
+    r = AgentRunner(g)
+    first = [e async for e in r.stream_turn("th_retry", "om", "Where do orders wait?")]
+    assert any(e["type"] == "error" for e in first)
+    second = [e async for e in r.stream_turn("th_retry", "om", "Where do orders wait?", retry=True)]
+    humans = [m for m in model.seen[-1]["messages"] if m.type == "human"]
+    assert [h.content for h in humans] == ["Where do orders wait?"]
+    assert "Second try worked." in "".join(e.get("delta", "") for e in second if e["type"] == "text-delta")

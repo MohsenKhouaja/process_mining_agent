@@ -83,9 +83,9 @@ async def test_expired_log_handle_is_reloaded_transparently(ctx):
     assert not r.is_error and '"num_cases": 7659' in r.content
 
 
-async def test_budget_caps_pm4py_calls(ctx):
+async def test_pm4py_has_no_per_question_call_limit(ctx):
     c, _ = ctx
-    c.turn["pm4py_calls"] = 8
+    c.turn["pm4py_calls"] = 50
     r = await pm4py(c, "describe_log", {})
-    assert r.is_error and "budget" in r.content
+    assert "budget" not in r.content
     c.turn["pm4py_calls"] = 0

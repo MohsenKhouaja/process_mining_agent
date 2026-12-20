@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { AssistantRuntimeProvider, useExternalStoreRuntime, type AppendMessage, type ThreadMessageLike } from "@assistant-ui/react";
 import { useObserveChat, type UiMessage } from "@/lib/useObserveChat";
 import type { AssistantTurn } from "@/lib/wire/reducer";
-import { CurrentTurnContext, RetryContext, ThreadIdContext, TurnsContext } from "./context";
+import { CurrentTurnContext, RetryContext, RunningContext, ThreadIdContext, TurnsContext } from "./context";
 import { Header } from "./Header";
 import { HistoryDrawer, HistorySidebar } from "./HistoryPanel";
 import { Thread } from "./Thread";
@@ -60,6 +60,7 @@ export function ChatApp() {
     <AssistantRuntimeProvider runtime={runtime}>
       <TurnsContext.Provider value={turns}>
         <ThreadIdContext.Provider value={chat.threadId}>
+          <RunningContext.Provider value={chat.running}>
           <RetryContext.Provider value={{ retry: chat.retry, canRetry }}>
             <CurrentTurnContext.Provider value={null}>
               <div className="flex h-full flex-col">
@@ -94,6 +95,7 @@ export function ChatApp() {
               </div>
             </CurrentTurnContext.Provider>
           </RetryContext.Provider>
+          </RunningContext.Provider>
         </ThreadIdContext.Provider>
       </TurnsContext.Provider>
     </AssistantRuntimeProvider>

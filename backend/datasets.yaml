@@ -89,6 +89,7 @@ container:
   resource: {kind: object, object_types: [truck, forklift], qualifier_priority: []}
   money: []
 bpic19:
+  kind: real
   title: "Purchase orders at a paints company (real, BPI 2019)"
   short: "BPI 2019 Purchasing"
   description: "Real, anonymised SAP purchasing data of a multinational coatings company (a 1-in-40 sample of purchase orders)."
@@ -109,6 +110,7 @@ bpic19:
   resource: {kind: event_attribute, attribute: resource, null_values: ["NONE"]}
   money: []
 bpic17:
+  kind: real
   title: "Loan applications at a Dutch bank (real, BPI 2017)"
   short: "BPI 2017 Loans"
   description: "Real, anonymised loan applications of a Dutch bank (a 1-in-30 sample of applications)."

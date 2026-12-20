@@ -36,11 +36,11 @@ function Todos({ turn }: { turn: AssistantTurn }) {
 const ERROR_TEXT: Record<string, string> = {
   budget_exhausted: "The demo is out of credit right now. Please try again later.",
   provider_unavailable: "The model provider is unavailable. Please retry in a moment.",
+  context_too_long: "This conversation has grown too long for the model. Start a new conversation to keep going.",
 };
 
 function Footer({ turn }: { turn: AssistantTurn }) {
   const { retry, canRetry } = useRetry();
-  const limited = turn.usage?.limitHit;
   return (
     <>
       {turn.error && (
@@ -56,7 +56,6 @@ function Footer({ turn }: { turn: AssistantTurn }) {
           </div>
         </div>
       )}
-      {limited && <p className="text-xs text-muted-foreground">This answer stopped early to stay within the step limit. Ask a narrower follow-up for more detail.</p>}
     </>
   );
 }
@@ -99,7 +98,7 @@ function UserMessage() {
 export function Thread({ chat }: { chat: ChatState }) {
   return (
     <ThreadPrimitive.Root className="flex min-h-0 flex-1 flex-col">
-      <ThreadPrimitive.Viewport className="min-h-0 flex-1 overflow-y-auto scroll-smooth">
+      <ThreadPrimitive.Viewport className="relative min-h-0 flex-1 overflow-y-auto scroll-smooth">
         <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-4 sm:px-6">
           <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
         </div>

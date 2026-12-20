@@ -26,6 +26,7 @@ class CostOutput:
     digest: list[str]
     assumptions: dict[str, Any]
     assumptions_changed: bool = False
+    what_if: dict[str, Any] | None = None   # the editable inputs behind an estimate (the UI's what-if card)
 
 
 def load_defaults(dataset_id: str) -> dict[str, Any]:
@@ -177,4 +178,11 @@ class CostEngine:
                if cash_rows else "No money attribute in this dataset; do not invent a currency figure."),
             "Assumptions: " + "; ".join(f"{r[0]} = {r[1]} ({r[2]})" for r in tbl.rows),
         ]
-        return CostOutput("estimate", [stat, tbl], digest, prior)
+        roles = list(dict.fromkeys(self._minutes_role(eff, a)[1] for a in acts))
+        what_if = {
+            "objectType": t, "automateActivities": acts, "exceptionRate": float(eff["exception_rate"]), "currency": eff["currency"],
+            "activities": [{"name": a, "minutes": self._minutes_role(eff, a)[0], "role": self._minutes_role(eff, a)[1]} for a in acts],
+            "roles": [{"role": r, "rate": self._rate(eff, r)} for r in roles],
+            "userSet": sorted(changed),
+        }
+        return CostOutput("estimate", [stat, tbl], digest, prior, what_if=what_if)

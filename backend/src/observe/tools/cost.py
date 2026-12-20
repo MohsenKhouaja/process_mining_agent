@@ -30,5 +30,7 @@ async def cost_model(ctx: ToolContext, **kw) -> ToolResult:
     blocks = store_blocks(ctx, out.blocks, {"tool": "cost_model"})
     content = "\n".join(out.digest) + "\nThe figures and assumptions are already shown to the user. Report labor and cash separately, conservatively, and lead with the provable count."
     art = {"kind": "cost", "action": args.action, "blocks": [block_to_wire(b) for b in blocks], "assumptionsChanged": out.assumptions_changed}
+    if out.what_if:
+        art["whatIf"] = out.what_if
     upd = {"cost_assumptions": out.assumptions} if args.action == "set" else {}
     return ToolResult(content, art, state_update=upd)

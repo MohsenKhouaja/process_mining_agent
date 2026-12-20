@@ -121,17 +121,9 @@ export function turnFromStored(m: StoredMessage): AssistantTurn {
   let todos: Todo[] | null = null;
   m.parts.forEach((p, i) => {
     if (p.type === "text") parts.push({ type: "text", text: p.text, textId: `h${i}` });
-    else if (p.type === "tool")
-      parts.push({
-        type: "tool",
-        toolCallId: p.toolCallId,
-        toolName: p.toolName,
-        // a tool that never finished (e.g. the stream was cut) is shown as failed rather than loading forever
-        state: (p.state as ToolState) === "output-available" || p.state === "output-error" ? (p.state as ToolState) : "output-error",
-        input: p.input,
-        output: p.output,
-        errorText: p.errorText ?? (p.state === "output-available" || p.state === "output-error" ? undefined : "This step did not finish."),
-      });
+    else if (p.type === "tool" && (p.state === "output-available" || p.state === "output-error"))
+      // a tool that never finished (the turn was stopped) is left out rather than shown loading forever
+      parts.push({ type: "tool", toolCallId: p.toolCallId, toolName: p.toolName, state: p.state, input: p.input, output: p.output, errorText: p.errorText });
     else if (p.type === "todos") {
       const t = Todo.array().safeParse(p.todos);
       if (t.success) todos = t.data;

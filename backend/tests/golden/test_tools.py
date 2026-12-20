@@ -3,7 +3,7 @@ import pytest
 
 from observe.runtime import build_local_deps
 from observe.tools.analysis import run_analysis
-from observe.tools.base import MAX_RUN_SQL, ToolContext, new_turn
+from observe.tools.base import ToolContext, new_turn
 from observe.tools.chart import render_chart
 from observe.tools.cost import cost_model
 from observe.tools.schema import get_schema
@@ -85,11 +85,11 @@ async def test_non_select_is_rejected_before_it_reaches_duckdb(ctx):
     assert r.is_error and r.artifact["error"]["stage"] == "structure"
 
 
-async def test_per_turn_run_sql_cap_sets_limit_hit(ctx):
-    for i in range(MAX_RUN_SQL):
-        await run_sql(ctx, f"select {i}", "q")
-    r = await run_sql(ctx, "select 99", "q")
-    assert ctx.turn["limit_hit"] == "run_sql" and "Budget reached" in r.content
+async def test_run_sql_has_no_per_question_query_limit(ctx):
+    for i in range(12):
+        r = await run_sql(ctx, f"select {i} as n", "q")
+        assert not r.is_error
+    assert ctx.turn["limit_hit"] is None and ctx.turn["run_sql_calls"] == 12
 
 
 async def test_run_analysis_returns_stored_blocks_and_tells_the_model_not_to_repeat_them(ctx, deps):

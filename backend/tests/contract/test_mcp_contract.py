@@ -75,3 +75,4 @@ async def test_timeout_restarts_the_server_and_it_recovers(sup):
         await sup.call("pm4py", "ping", {}, timeout=0.0001)
     res = await sup.call("pm4py", "ping", {}, timeout=60)
     assert "pong" in res.text
+

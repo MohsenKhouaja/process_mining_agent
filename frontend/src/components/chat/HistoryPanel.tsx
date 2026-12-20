@@ -66,7 +66,7 @@ export function HistoryList({ chat, onPick = () => {} }: { chat: ChatState; onPi
         </button>
       </div>
       <h2 className="eyebrow px-4 pb-1 pt-3 text-muted-foreground">Conversations</h2>
-      <nav aria-label="Conversations" className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+      <nav aria-label="Conversations" className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {empty ? (
           <p className="px-2 py-3 text-sm text-muted-foreground">{chat.historyReady ? "Your conversations will show up here." : "Loading…"}</p>
         ) : (

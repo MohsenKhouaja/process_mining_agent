@@ -159,15 +159,13 @@ class McpSupervisor:
         return McpResult(is_error=bool(res.is_error), text=text, structured=structured)
 
     async def health(self) -> dict[str, str]:
+        """Liveness without a call: a call would queue behind a long query or log load on the same server lock."""
         out = {}
         for name, srv in self._servers.items():
             if srv.session is None and srv.task is None:
                 out[name] = "idle"
-                continue
-            try:
-                tool, args = ("ping", {}) if name == "pm4py" else ("list_databases", {})
-                r = await self.call(name, tool, args, timeout=10)
-                out[name] = "down" if r.is_error else "up"
-            except Exception:  # noqa: BLE001
+            elif srv.session is not None and srv.task is not None and not srv.task.done():
+                out[name] = "up"
+            else:
                 out[name] = "down"
         return out

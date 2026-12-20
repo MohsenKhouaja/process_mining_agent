@@ -75,3 +75,22 @@ async def test_cash_and_labor_are_labelled_separately(om):
     out = await eng.run("estimate", object_type="orders", automate_activities=["payment reminder"])
     lines = {t["valueKey"]: t.get("line") for t in out.blocks[0].spec["tiles"]}
     assert lines["labor_saving_year"] == "labor" and lines["cash_at_stake"] == "cash"
+
+
+async def test_estimate_exposes_the_editable_assumptions_for_the_what_if_card(om):
+    _, eng = om
+    out = await eng.run("estimate", object_type="orders", automate_activities=["payment reminder"])
+    w = out.what_if
+    assert w["objectType"] == "orders" and w["automateActivities"] == ["payment reminder"]
+    assert w["exceptionRate"] == 0.15 and w["currency"] == "currency units"
+    assert w["activities"] == [{"name": "payment reminder", "minutes": 6.0, "role": "AR clerk"}]
+    assert w["roles"] == [{"role": "AR clerk", "rate": 45.0}]
+    assert w["userSet"] == []
+
+
+async def test_what_if_marks_what_the_user_changed(om):
+    _, eng = om
+    out = await eng.run("estimate", object_type="orders", automate_activities=["payment reminder"],
+                        assumptions={"role_rates": {"AR clerk": 60}, "exception_rate": 0.3})
+    assert out.what_if["roles"] == [{"role": "AR clerk", "rate": 60.0}] and out.what_if["exceptionRate"] == 0.3
+    assert sorted(out.what_if["userSet"]) == ["exception_rate", "rate:AR clerk"]

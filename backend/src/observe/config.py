@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 from functools import lru_cache
+from typing import Literal
 from pathlib import Path
 
 import yaml
@@ -56,6 +57,7 @@ class DatasetConfig(BaseModel):
     resource: ResourceConfig | None = None
     money: list[MoneyAttr] = []
     about: dict | None = None        # story, starter questions, etc. for the UI
+    kind: Literal["real", "simulated"] = "simulated"   # real (anonymised) event log or a simulated company
 
     @property
     def source_path(self) -> Path:
