@@ -10,3 +10,14 @@ export function chooseBoot(opts: { ids: string[]; defaultId: string; wanted: str
   if (wanted && ids.includes(wanted)) return { datasetId: wanted, tryRestore: savedOk && saved!.datasetId === wanted };
   return { datasetId: defaultId, tryRestore: savedOk };
 }
+
+/**
+ * The user comes back to a chat page that never unmounted: Next (cacheComponents) keeps /app alive behind the landing
+ * page, with its open conversation still in state. Only a `?dataset=` link to a different dataset changes anything,
+ * and then it starts a fresh conversation there; keeping the old thread under the new dataset is what the backend
+ * refuses (dataset_mismatch).
+ */
+export function onReturn(opts: { ids: string[]; wanted: string | null; current: string | null }): { switchTo: string | null } {
+  const { ids, wanted, current } = opts;
+  return { switchTo: wanted && ids.includes(wanted) && wanted !== current ? wanted : null };
+}
