@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, cancelTurn, createThread, fetchDatasets, fetchThread, fetchThreadSummaries, openChat, reattachTurn, type StoredThread, type ThreadSummary } from "./api";
-import { chooseBoot } from "./boot";
+import { chooseBoot, onReturn } from "./boot";
 import { activeEntry, addEntry, emptyHistory, loadHistory, removeEntry, saveHistory, setActive, type HistoryState } from "./history";
 import { followTurn } from "./wire/resume";
 import { applyEvent, newTurn, turnFromStored, type AssistantTurn, type WireEvent } from "./wire/reducer";
@@ -53,6 +53,13 @@ export function useObserveChat(): ChatState {
   const threadRef = useRef<string | null>(null);
   /** A Stop in flight: the next question waits for it, or the backend would refuse it as still running. */
   const stopping = useRef<Promise<void> | null>(null);
+  /** Set once the first boot finishes; the boot effect runs again whenever Next shows this kept-alive page again. */
+  const booted = useRef(false);
+  const idsRef = useRef<string[]>([]);
+  const datasetRef = useRef<string | null>(null);
+  useEffect(() => {
+    datasetRef.current = datasetId;
+  }, [datasetId]);
   const setThread = useCallback((id: string | null) => {
     threadRef.current = id;
     setThreadId(id);
@@ -181,12 +188,23 @@ export function useObserveChat(): ChatState {
 
   // Boot: dataset registry, then restore the last conversation if the server still has it.
   useEffect(() => {
+    if (booted.current) {
+      // Not a fresh mount: Next (cacheComponents) kept /app alive while the user was on the landing page, and its
+      // effects re-run when it is shown again. State is intact; only a deep link to another company changes it.
+      const wanted = new URLSearchParams(location.search).get("dataset");
+      if (wanted) history.replaceState(null, "", location.pathname);
+      const { switchTo } = onReturn({ ids: idsRef.current, wanted, current: datasetRef.current });
+      if (switchTo) reset(switchTo);
+      void refreshSummaries();
+      return;
+    }
     let dead = false;
     (async () => {
       try {
         const reg = await fetchDatasets();
         if (dead) return;
         setDatasets(reg.datasets);
+        idsRef.current = reg.datasets.map((d) => d.id);
         let chosen = reg.defaultId;
         let h = emptyHistory();
         try {
@@ -213,6 +231,7 @@ export function useObserveChat(): ChatState {
           /* a stale or unreadable saved thread just starts fresh */
         }
         if (dead) return;
+        booted.current = true;
         histRef.current = h;
         setHist(h);
         saveHistory(localStorage, h);
@@ -226,7 +245,7 @@ export function useObserveChat(): ChatState {
     return () => {
       dead = true;
     };
-  }, [refreshSummaries, attach, setThread]);
+  }, [refreshSummaries, attach, setThread, reset]);
 
   const send = useCallback(
     async (text: string, opts: { retry?: boolean } = {}) => {
