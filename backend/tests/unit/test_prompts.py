@@ -76,3 +76,10 @@ def test_tool_errors_are_handled_quietly_but_numbers_are_never_invented():
     assert "say what you could not check" not in s
     assert "never mention them to the user" in s and "never invent it" in s
     assert "at most 8 pm4py" not in s
+
+
+def test_dataset_block_carries_the_datasets_join_notes():
+    cfg = get_dataset("bpic17")
+    block = dataset_block(cfg, Taxonomy.load(cfg.prepared_dir))
+    notes = block.split("Notes:")[1].split("\n")[0]
+    assert "application_case" in notes and "O_Create Offer" in notes and "offer for" in notes   # how offers join applications

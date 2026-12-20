@@ -116,3 +116,39 @@ def test_bpic17_trim_keeps_all_26_activities_and_every_event_of_each_application
     assert c.execute("select count(distinct activity) from events").fetchone()[0] == 26
     n_cases, n_rows = c.execute("select count(distinct case_id), count(*) from case_events_application").fetchone()
     assert (n_cases, n_rows) == (1065, 40815)  # every event, including Offer and Workflow ones, maps to its application
+
+
+def _bpic17(built):
+    from observe.config import get_dataset
+
+    if not get_dataset("bpic17").source_path.exists():
+        pytest.skip("trimmed BPIC17 not present")
+    return con_for(built("bpic17"))
+
+
+def test_bpic17_offers_link_to_their_application(built):
+    # the OCEL has no object-to-object links; offer and application events share the `case` attribute
+    c = _bpic17(built)
+    n = c.execute("""select count(*) from o2o s join objects a on a.object_id = s.source_id and a.object_type = 'offer'
+                     join objects b on b.object_id = s.target_id and b.object_type = 'application'""").fetchone()[0]
+    assert n == 1466
+    multi = c.execute("""select count(*) from (select target_id from o2o join objects o on o.object_id = source_id
+                         where o.object_type = 'offer' group by 1 having count(*) > 1)""").fetchone()[0]
+    assert multi == 292      # of 1,065 applications
+
+
+def test_bpic17_offer_and_application_details_live_on_their_current_tables(built):
+    c = _bpic17(built)
+    offer_cols = {r[0] for r in c.execute("describe offer_current").fetchall()}
+    assert {"offered_amount", "monthly_cost", "number_of_terms", "accepted", "application_case"} <= offer_cols
+    app_cols = {r[0] for r in c.execute("describe application_current").fetchall()}
+    assert {"requested_amount", "loan_goal", "application_type", "application_case"} <= app_cols
+    joined = c.execute("""select count(distinct a.object_id) from application_current a
+                          join case_events_application e on e.case_id = a.application_case""").fetchone()[0]
+    assert joined == 1065    # the case table's id now joins to the application row
+
+
+def test_bpic17_users_are_typed_as_resources_not_cases(built):
+    c = _bpic17(built)
+    types = dict(c.execute("select object_type, count(*) from objects group by 1").fetchall())
+    assert "case_r" not in types and types.get("resource") == 141

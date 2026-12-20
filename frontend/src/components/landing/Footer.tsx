@@ -17,7 +17,7 @@ export function Footer() {
             <a href="https://creativecommons.org/licenses/by/4.0/" className="underline underline-offset-2 hover:text-foreground" rel="noreferrer">
               CC BY 4.0
             </a>
-            . They were converted to a DuckDB layout here, and the two BPI logs were sampled deterministically. The simulated logs describe fictional companies. The BPI logs are real but anonymised; no company is named.
+            . They were converted to a DuckDB layout here, and the two real logs (the paints manufacturer and the bank, from the BPI Challenge) were sampled deterministically. The simulated logs describe fictional companies. The real logs are anonymised; no company is named.
           </p>
           <ul className="mt-5 grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
             {CREDITS.map((c) => (
