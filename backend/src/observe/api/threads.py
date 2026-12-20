@@ -40,6 +40,36 @@ class ThreadStore:
                              (thread_id, message_id, role, json.dumps(parts), json.dumps(metadata or {}), str(time.time())))
             self._db.commit()
 
+    def rewind_to_last_user(self, thread_id: str, text: str) -> bool:
+        """For a retry: if the last user message has this text, drop what came after it (the failed answer) and keep
+        the question, so the retry reads as one exchange. False when there is nothing to rewind."""
+        with self._lock:
+            r = self._db.execute("select id, parts_json from messages where thread_id = ? and role = 'user' order by id desc limit 1",
+                                 (thread_id,)).fetchone()
+            if not r:
+                return False
+            said = "".join(p.get("text", "") for p in json.loads(r[1]) if p.get("type") == "text")
+            if said.strip() != text.strip():
+                return False
+            self._db.execute("delete from messages where thread_id = ? and id > ?", (thread_id, r[0]))
+            self._db.commit()
+        return True
+
+    def patch_tool_output(self, thread_id: str, tool_call_id: str, output: dict[str, Any]) -> bool:
+        """Replace one stored tool part's output (the what-if card), so a reload shows the user's numbers."""
+        with self._lock:
+            rows = self._db.execute("select id, parts_json from messages where thread_id = ? and role = 'assistant' order by id desc",
+                                    (thread_id,)).fetchall()
+            for mid, pj in rows:
+                parts = json.loads(pj)
+                hit = [p for p in parts if p.get("type") == "tool" and p.get("toolCallId") == tool_call_id]
+                if hit:
+                    hit[0]["output"] = output
+                    self._db.execute("update messages set parts_json = ? where id = ?", (json.dumps(parts), mid))
+                    self._db.commit()
+                    return True
+        return False
+
     def messages(self, thread_id: str) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._db.execute("select message_id, role, parts_json, metadata_json from messages where thread_id = ? order by id", (thread_id,)).fetchall()

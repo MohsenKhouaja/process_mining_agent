@@ -3,8 +3,10 @@
 import { ChevronRight } from "lucide-react";
 import { useCurrentTurn } from "@/components/chat/context";
 import { BlockCard, BlockSkeleton } from "@/components/viz/BlockCard";
+import { CostCard } from "@/components/viz/CostCard";
 import { DataTable } from "@/components/viz/DataTable";
-import { isUnknownKind, pm4pyLabel, stepLabel } from "@/lib/steps";
+import { resolveBlock } from "@/lib/blocks";
+import { isHiddenStep, isUnknownKind, pm4pyLabel, stepLabel } from "@/lib/steps";
 import { KNOWN_KINDS, ToolOutput } from "@/lib/wire/schema";
 import type { ToolPart } from "@/lib/wire/reducer";
 import { StepRow, type StepState } from "./StepRow";
@@ -21,13 +23,7 @@ export function ToolStep({ toolCallId }: { toolCallId: string }) {
   if (!part) return null;
   if (part.toolName === "todo_write") return null; // shown as the pinned checklist
 
-  if (part.state === "output-error")
-    return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5">
-        <Line part={part} summary="Tool failed" tone="error" />
-        {part.errorText && <p className="mt-1.5 pl-[2.125rem] text-xs text-muted-foreground">{part.errorText}</p>}
-      </div>
-    );
+  if (isHiddenStep(part)) return null; // failures stay between the model and its tools
 
   if (part.state !== "output-available") {
     const showSkeleton = part.toolName === "run_analysis" || part.toolName === "render_chart" || part.toolName === "cost_model";
@@ -41,22 +37,27 @@ export function ToolStep({ toolCallId }: { toolCallId: string }) {
 
   const out = ToolOutput.safeParse(part.output);
   if (!out.success && isUnknownKind(part.output, KNOWN_KINDS)) return <Line part={part} />; // a newer backend artifact: show the step, not an error
-  if (!out.success)
+  if (!out.success) return <Line part={part} />;
+  const o = out.data;
+
+  if (o.kind === "cost" && o.whatIf)
     return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5">
-        <Line part={part} summary="Unreadable result" tone="error" />
+      <div className="space-y-3">
+        <Line part={part} />
+        <CostCard output={o} toolCallId={part.toolCallId} />
       </div>
     );
-  const o = out.data;
 
   if (o.kind === "analysis" || o.kind === "cost") {
     const unit = o.kind === "analysis" ? o.unitLabel : null;
     return (
       <div className="space-y-3">
         <Line part={part} summary={o.kind === "analysis" ? (o.engine && o.engine !== "sql" ? o.engine : undefined) : undefined} />
-        {o.blocks.map((b, i) => (
-          <BlockCard key={i} raw={b} unit={i === 0 ? unit : null} />
-        ))}
+        {o.blocks
+          .filter((b) => resolveBlock(b).view !== "error")
+          .map((b, i) => (
+            <BlockCard key={i} raw={b} unit={i === 0 ? unit : null} />
+          ))}
       </div>
     );
   }

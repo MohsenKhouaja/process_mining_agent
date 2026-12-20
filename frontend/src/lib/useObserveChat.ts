@@ -1,19 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, createThread, fetchDatasets, fetchThread, fetchThreadSummaries, openChat, type ThreadSummary } from "./api";
+import { ApiError, cancelTurn, createThread, fetchDatasets, fetchThread, fetchThreadSummaries, openChat, reattachTurn, type StoredThread, type ThreadSummary } from "./api";
 import { chooseBoot } from "./boot";
 import { activeEntry, addEntry, emptyHistory, loadHistory, removeEntry, saveHistory, setActive, type HistoryState } from "./history";
-import { SseParser } from "./wire/sse";
+import { followTurn } from "./wire/resume";
 import { applyEvent, newTurn, turnFromStored, type AssistantTurn, type WireEvent } from "./wire/reducer";
-import type { StoredMessage } from "./wire/reducer";
 import type { Dataset } from "./wire/schema";
 
 export type UiMessage = { id: string; role: "user"; text: string } | { id: string; role: "assistant"; turn: AssistantTurn };
 
 export type Conversation = { threadId: string; datasetId: string; title: string | null; updatedAt: string | number | null; messageCount: number | null; active: boolean };
 
-const toMessages = (t: { messages: StoredMessage[] }): UiMessage[] =>
+const toMessages = (t: Pick<StoredThread, "messages">): UiMessage[] =>
   t.messages.map((m) => (m.role === "user" ? { id: m.id, role: "user" as const, text: m.parts.map((p) => (p.type === "text" ? p.text : "")).join("") } : { id: m.id, role: "assistant" as const, turn: turnFromStored(m) }));
 const uid = (p: string) => `${p}_${Math.random().toString(36).slice(2, 10)}`;
 
@@ -31,7 +30,7 @@ export type ChatState = {
   openConversation: (threadId: string) => Promise<void>;
   removeConversation: (threadId: string) => void;
   select: (datasetId: string) => void;
-  send: (text: string) => Promise<void>;
+  send: (text: string, opts?: { retry?: boolean }) => Promise<void>;
   cancel: () => void;
   retry: () => void;
   newConversation: () => void;
@@ -51,6 +50,13 @@ export function useObserveChat(): ChatState {
   const histRef = useRef<HistoryState>(emptyHistory());
   const abort = useRef<AbortController | null>(null);
   const lastText = useRef<string>("");
+  const threadRef = useRef<string | null>(null);
+  /** A Stop in flight: the next question waits for it, or the backend would refuse it as still running. */
+  const stopping = useRef<Promise<void> | null>(null);
+  const setThread = useCallback((id: string | null) => {
+    threadRef.current = id;
+    setThreadId(id);
+  }, []);
 
   /** Single place that changes the remembered list: state, ref and localStorage stay in step. */
   const commit = useCallback((f: (s: HistoryState) => HistoryState) => {
@@ -74,6 +80,104 @@ export function useObserveChat(): ChatState {
     const gone = ids.filter((id) => !known.has(id) && id !== histRef.current.active);
     if (gone.length && list.length) commit((st) => gone.reduce(removeEntry, st));
   }, [commit]);
+
+
+  const reset = useCallback(
+    (id: string) => {
+      abort.current?.abort();
+      setDatasetId(id);
+      setThread(null);
+      setMessages([]);
+      setRunning(false);
+      setNotice(null);
+      commit((st) => setActive(st, null));
+    },
+    [commit, setThread],
+  );
+
+  // A conversation is bound to one dataset (API_CONTRACT S7): switching starts a new one.
+  const select = useCallback((id: string) => id !== datasetId && reset(id), [datasetId, reset]);
+  const newConversation = useCallback(() => datasetId && reset(datasetId), [datasetId, reset]);
+
+  const patchTurn = useCallback((id: string, f: (t: AssistantTurn) => AssistantTurn) => {
+    setMessages((ms) => ms.map((m) => (m.id === id && m.role === "assistant" ? { ...m, turn: f(m.turn) } : m)));
+  }, []);
+
+  /**
+   * Runs one assistant turn into message `asstId`: opens it (POST /api/chat, or nothing when reattaching), then follows
+   * it across the backend's time slices and any dropped connection until it finishes. Events are applied once per
+   * animation frame, so a fast stream doesn't re-render the whole thread for every token.
+   */
+  const runTurn = useCallback(
+    async (asstId: string, threadOf: () => string | null, open: (signal: AbortSignal) => Promise<Response | null>) => {
+      setRunning(true);
+      const ctl = new AbortController();
+      abort.current = ctl;
+      const pending: WireEvent[] = [];
+      let timer: number | null = null;
+      const flush = () => {
+        timer = null;
+        if (!pending.length) return;
+        const evs = pending.splice(0);
+        patchTurn(asstId, (t) => evs.reduce(applyEvent, t));
+      };
+      const schedule = () => {
+        if (timer !== null) return;
+        timer = document.visibilityState === "hidden" ? window.setTimeout(flush, 200) : requestAnimationFrame(flush);
+      };
+      try {
+        const first = await open(ctl.signal);
+        await followTurn({
+          first,
+          reattach: async (from, turn) => {
+            const tid = threadOf();
+            return tid ? reattachTurn(tid, from, turn, ctl.signal) : null;
+          },
+          onEvents: (evs) => {
+            pending.push(...evs);
+            schedule();
+          },
+          signal: ctl.signal,
+        });
+        flush();
+        patchTurn(asstId, (t) => ({ ...t, done: true }));
+      } catch (e) {
+        flush();
+        if (ctl.signal.aborted) {
+          patchTurn(asstId, (t) => ({ ...t, done: true }));
+        } else {
+          const msg =
+            e instanceof ApiError
+              ? e.code === "turn_in_progress"
+                ? "The previous answer is still running."
+                : e.message
+              : "Lost the connection to the server.";
+          patchTurn(asstId, (t) => ({ ...t, done: true, error: { errorText: msg, code: e instanceof ApiError ? e.code : "network" } }));
+        }
+      } finally {
+        if (timer !== null) {
+          cancelAnimationFrame(timer);
+          clearTimeout(timer);
+        }
+        if (abort.current === ctl) {
+          setRunning(false);
+          abort.current = null;
+        }
+        void refreshSummaries();
+      }
+    },
+    [patchTurn, refreshSummaries],
+  );
+
+  /** Shows a turn that is still running on the server (page reload or reopening a conversation mid-answer). */
+  const attach = useCallback(
+    (tid: string) => {
+      const asstId = uid("msg_a");
+      setMessages((ms) => [...ms, { id: asstId, role: "assistant", turn: newTurn(asstId) }]);
+      void runTurn(asstId, () => tid, async () => null);
+    },
+    [runTurn],
+  );
 
   // Boot: dataset registry, then restore the last conversation if the server still has it.
   useEffect(() => {
@@ -100,8 +204,9 @@ export function useObserveChat(): ChatState {
             const t = await fetchThread(saved.threadId);
             if (t && !dead) {
               chosen = t.datasetId;
-              setThreadId(saved.threadId);
+              setThread(saved.threadId);
               setMessages(toMessages(t));
+              if (t.running) attach(saved.threadId);
             } else if (!t) h = removeEntry(h, saved.threadId);
           } else if (h.active) h = setActive(h, null); // opened on a different dataset: no conversation is open
         } catch {
@@ -121,31 +226,10 @@ export function useObserveChat(): ChatState {
     return () => {
       dead = true;
     };
-  }, [refreshSummaries]);
-
-  const reset = useCallback(
-    (id: string) => {
-      abort.current?.abort();
-      setDatasetId(id);
-      setThreadId(null);
-      setMessages([]);
-      setRunning(false);
-      setNotice(null);
-      commit((st) => setActive(st, null));
-    },
-    [commit],
-  );
-
-  // A conversation is bound to one dataset (API_CONTRACT S7): switching starts a new one.
-  const select = useCallback((id: string) => id !== datasetId && reset(id), [datasetId, reset]);
-  const newConversation = useCallback(() => datasetId && reset(datasetId), [datasetId, reset]);
-
-  const patchTurn = useCallback((id: string, f: (t: AssistantTurn) => AssistantTurn) => {
-    setMessages((ms) => ms.map((m) => (m.id === id && m.role === "assistant" ? { ...m, turn: f(m.turn) } : m)));
-  }, []);
+  }, [refreshSummaries, attach, setThread]);
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, opts: { retry?: boolean } = {}) => {
       const clean = text.trim();
       if (!clean || running || !datasetId) return;
       lastText.current = clean;
@@ -153,55 +237,34 @@ export function useObserveChat(): ChatState {
       const userId = uid("msg_u");
       const asstId = uid("msg_a");
       setMessages((ms) => [...ms, { id: userId, role: "user", text: clean }, { id: asstId, role: "assistant", turn: newTurn(asstId) }]);
-      setRunning(true);
-      const ctl = new AbortController();
-      abort.current = ctl;
       let tid = threadId;
-      try {
+      await runTurn(asstId, () => tid, async (signal) => {
         if (!tid) {
           tid = await createThread(datasetId);
-          setThreadId(tid);
+          setThread(tid);
         }
         commit((st) => addEntry(st, { threadId: tid!, datasetId })); // newest first; also marks it open
-        const res = await openChat(tid, datasetId, userId, clean, ctl.signal);
-        const reader = res.body!.getReader();
-        const dec = new TextDecoder();
-        const parser = new SseParser();
-        for (;;) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          const evs = parser.push(dec.decode(value, { stream: true })) as WireEvent[];
-          if (evs.length) patchTurn(asstId, (t) => evs.reduce(applyEvent, t));
-        }
-        patchTurn(asstId, (t) => ({ ...t, done: true }));
-      } catch (e) {
-        if (ctl.signal.aborted) {
-          patchTurn(asstId, (t) => ({ ...t, done: true }));
-        } else {
-          const msg =
-            e instanceof ApiError
-              ? e.code === "turn_in_progress"
-                ? "The previous answer is still running."
-                : e.message
-              : "Lost the connection to the server.";
-          patchTurn(asstId, (t) => ({ ...t, done: true, error: { errorText: msg, code: e instanceof ApiError ? e.code : "network" } }));
-        }
-      } finally {
-        setRunning(false);
-        abort.current = null;
-        void refreshSummaries();
-      }
+        if (stopping.current) await stopping.current;
+        return openChat(tid, datasetId, userId, clean, signal, !!opts.retry);
+      });
     },
-    [datasetId, running, threadId, patchTurn, commit, refreshSummaries],
+    [datasetId, running, threadId, runTurn, commit, setThread],
   );
 
-  const cancel = useCallback(() => abort.current?.abort(), []);
+  const cancel = useCallback(() => {
+    abort.current?.abort();
+    if (!threadRef.current) return;
+    const p = cancelTurn(threadRef.current).finally(() => {
+      if (stopping.current === p) stopping.current = null;
+    });
+    stopping.current = p;
+  }, []);
 
   const retry = useCallback(() => {
     if (running || !lastText.current) return;
     // drop the failed assistant turn (and its question) so the retry reads as one exchange
     setMessages((ms) => ms.slice(0, Math.max(0, ms.length - 2)));
-    void send(lastText.current);
+    void send(lastText.current, { retry: true });
   }, [running, send]);
 
   const openConversation = useCallback(
@@ -218,15 +281,16 @@ export function useObserveChat(): ChatState {
           return;
         }
         setDatasetId(t.datasetId);
-        setThreadId(id);
+        setThread(id);
         setMessages(toMessages(t));
+        if (t.running) attach(id);
         setNotice(null);
         commit((st) => setActive(st, id));
       } catch {
         setNotice("Couldn't open that conversation. Check your connection and try again.");
       }
     },
-    [commit],
+    [commit, attach, setThread],
   );
 
   const removeConversation = useCallback(
@@ -235,12 +299,12 @@ export function useObserveChat(): ChatState {
       commit((st) => removeEntry(st, id));
       if (wasOpen) {
         abort.current?.abort();
-        setThreadId(null);
+        setThread(null);
         setMessages([]);
         setRunning(false);
       }
     },
-    [commit],
+    [commit, setThread],
   );
 
   // Keep titles and times fresh when the user comes back to the tab.

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 from functools import lru_cache
+from typing import Literal
 from pathlib import Path
 
 import yaml
@@ -75,6 +76,7 @@ class DatasetConfig(BaseModel):
     enrich: ObjectEnrichment = ObjectEnrichment()
     notes: str = ""                  # dataset-specific guidance for the model (joins, gotchas), shown in its dataset block
     about: dict | None = None        # story, starter questions, etc. for the UI
+    kind: Literal["real", "simulated"] = "simulated"   # real (anonymised) event log or a simulated company
 
     @property
     def source_path(self) -> Path:

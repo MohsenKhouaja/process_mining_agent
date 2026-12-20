@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-RETENTION_S = 7 * 24 * 3600
 
 
 @dataclass
@@ -60,7 +59,8 @@ class ResultStore:
         return StoredResult(row[0], row[1], row[2], json.loads(row[3]), json.loads(row[4]), json.loads(row[5]),
                             json.loads(row[6]), json.loads(row[7]))
 
-    def purge(self, older_than_s: float = RETENTION_S) -> int:
+    def purge(self, older_than_s: float) -> int:
+        """Manual cleanup only: results are kept as long as their conversation (nothing purges at startup)."""
         with self._lock:
             cur = self._db.execute("delete from results where created_at < ?", (time.time() - older_than_s,))
             self._db.commit()

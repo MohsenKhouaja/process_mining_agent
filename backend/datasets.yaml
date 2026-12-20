@@ -89,6 +89,7 @@ container:
   resource: {kind: object, object_types: [truck, forklift], qualifier_priority: []}
   money: []
 bpic19:
+  kind: real
   title: "A paints and coatings manufacturer (real data)"
   short: "Paints manufacturer"
   description: "Real, anonymised purchasing data from a multinational paints and coatings company (a 1-in-40 sample of purchase orders)."
@@ -109,6 +110,7 @@ bpic19:
   resource: {kind: event_attribute, attribute: resource, null_values: ["NONE"]}
   money: []
 bpic17:
+  kind: real
   title: "A Dutch bank lending to consumers (real data)"
   short: "Consumer-loans bank"
   description: "Real, anonymised personal-loan applications at a Dutch bank (a 1-in-30 sample of applications)."

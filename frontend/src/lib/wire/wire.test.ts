@@ -83,7 +83,7 @@ describe("fixture streams (shared contract)", () => {
 });
 
 describe("history", () => {
-  it("rebuilds a turn from a stored assistant message and fails unfinished tools visibly", () => {
+  it("rebuilds a turn from a stored assistant message and drops tools that never finished", () => {
     const t = turnFromStored({
       id: "m",
       role: "assistant",
@@ -95,7 +95,7 @@ describe("history", () => {
       metadata: { error: { errorText: "boom", code: "internal" } },
     });
     expect(t.todos).toHaveLength(1);
-    expect(t.parts[0]).toMatchObject({ type: "tool", state: "output-error" });
+    expect(t.parts).toEqual([{ type: "text", text: "Done.", textId: "h2" }]);
     expect(t.error?.code).toBe("internal");
   });
 });

@@ -10,6 +10,7 @@ from typing import Any
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from observe.api.runner import AgentRunner
+from observe.api.whatif import WhatIf
 from observe.graph.build import build_graph
 from observe.mcp.handles import HandleManager
 from observe.mcp.supervisor import McpSupervisor, default_specs
@@ -25,6 +26,7 @@ class Agent:
     runner: AgentRunner
     health: Any
     supervisor: McpSupervisor
+    whatif: Any = None
 
 
 async def build_agent(stack: AsyncExitStack, data: Path, ids: list[str], store: ResultStore) -> Agent:
@@ -39,4 +41,4 @@ async def build_agent(stack: AsyncExitStack, data: Path, ids: list[str], store: 
     deps = Deps({i: build_mcp_runtime(i, sup, handles) for i in ids}, store)
     saver = await stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(data / "checkpoints.sqlite")))
     graph = build_graph(deps, saver)
-    return Agent(AgentRunner(graph), sup.health, sup)
+    return Agent(AgentRunner(graph), sup.health, sup, WhatIf(deps, graph))

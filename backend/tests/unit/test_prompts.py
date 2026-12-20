@@ -71,6 +71,13 @@ def test_system_prompt_keeps_the_sql_text_alone_in_query():
     assert "`query` holds the SQL text and nothing else" in SYSTEM
 
 
+def test_tool_errors_are_handled_quietly_but_numbers_are_never_invented():
+    s = SYSTEM.lower()
+    assert "say what you could not check" not in s
+    assert "never mention them to the user" in s and "never invent it" in s
+    assert "at most 8 pm4py" not in s
+
+
 def test_dataset_block_carries_the_datasets_join_notes():
     cfg = get_dataset("bpic17")
     block = dataset_block(cfg, Taxonomy.load(cfg.prepared_dir))

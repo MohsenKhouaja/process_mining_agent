@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { DatasetList, type Dataset } from "./wire/schema";
+import { CostOutput, DatasetList, type Dataset } from "./wire/schema";
+import type { Overrides } from "./whatif";
 import type { StoredMessage } from "./wire/reducer";
 
 /** All calls are same-origin: a Next route handler proxies /api/* to the backend (adds the shared secret). */
@@ -38,11 +39,31 @@ export async function createThread(datasetId: string): Promise<string> {
   return ((await r.json()) as { threadId: string }).threadId;
 }
 
-export async function fetchThread(id: string): Promise<{ datasetId: string; messages: StoredMessage[] } | null> {
+export type StoredThread = { datasetId: string; running?: boolean; messages: StoredMessage[] };
+
+export async function fetchThread(id: string): Promise<StoredThread | null> {
   const r = await fetch(`/api/threads/${id}`);
   if (r.status === 404) return null;
   if (!r.ok) throw await failure(r);
-  return (await r.json()) as { datasetId: string; messages: StoredMessage[] };
+  return (await r.json()) as StoredThread;
+}
+
+/** Follow a running turn from event index `from`. Null when the backend has no turn for this thread (204). */
+export async function reattachTurn(threadId: string, from: number, turn: string | null, signal?: AbortSignal): Promise<Response | null> {
+  const q = new URLSearchParams({ from: String(from), ...(turn ? { turn } : {}) });
+  const r = await fetch(`/api/threads/${threadId}/stream?${q}`, { signal, cache: "no-store" });
+  if (r.status === 204 || r.status === 404) return null;
+  if (!r.ok || !r.body) throw await failure(r);
+  return r;
+}
+
+/** Stop button: closing the connection no longer stops a turn on the backend. Resolves once the turn has stopped. */
+export async function cancelTurn(threadId: string): Promise<void> {
+  try {
+    await fetch(`/api/threads/${threadId}/cancel`, { method: "POST" });
+  } catch {
+    /* best effort */
+  }
 }
 
 export type ResultPage = { rows: Record<string, string | number | null>[]; total: number; totalIsLowerBound: boolean };
@@ -52,11 +73,11 @@ export async function fetchResult(threadId: string, resultId: string, limit = 20
   return (await r.json()) as ResultPage;
 }
 
-export async function openChat(threadId: string, datasetId: string, id: string, text: string, signal: AbortSignal): Promise<Response> {
+export async function openChat(threadId: string, datasetId: string, id: string, text: string, signal: AbortSignal, retry = false): Promise<Response> {
   const r = await fetch("/api/chat", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ threadId, datasetId, message: { id, text } }),
+    body: JSON.stringify({ threadId, datasetId, message: { id, text }, ...(retry ? { retry: true } : {}) }),
     signal,
   });
   if (!r.ok || !r.body) throw await failure(r);
@@ -91,4 +112,14 @@ export async function fetchThreadSummaries(ids: string[]): Promise<ThreadSummary
   } catch {
     return null;
   }
+}
+
+/** The cost card's what-if: recompute the estimate with these numbers (no model call); they also carry into later questions. */
+export async function runWhatIf(
+  threadId: string,
+  body: { toolCallId: string; objectType: string; automateActivities: string[]; overrides?: Overrides; reset?: boolean },
+): Promise<CostOutput> {
+  const r = await fetch(`/api/threads/${threadId}/cost`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw await failure(r);
+  return CostOutput.parse(await r.json());
 }

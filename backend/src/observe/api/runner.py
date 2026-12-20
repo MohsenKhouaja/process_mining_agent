@@ -6,7 +6,7 @@ import uuid
 from collections.abc import AsyncIterator
 from typing import Any, Protocol
 
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, RemoveMessage
 
 from observe.graph.build import RECURSION_LIMIT
 from observe.llm import current_slug
@@ -15,7 +15,7 @@ log = logging.getLogger("observe.runner")
 
 
 class TurnRunner(Protocol):
-    def stream_turn(self, thread_id: str, dataset_id: str, text: str) -> AsyncIterator[dict[str, Any]]: ...
+    def stream_turn(self, thread_id: str, dataset_id: str, text: str, *, retry: bool = False) -> AsyncIterator[dict[str, Any]]: ...
 
 
 def classify_error(e: BaseException) -> tuple[str, str]:
@@ -25,6 +25,8 @@ def classify_error(e: BaseException) -> tuple[str, str]:
     msg = str(e).lower()
     if status == 402 or "insufficient" in msg and "credit" in msg or "credit limit" in msg or "key limit" in msg:
         return "budget_exhausted", "The demo is out of credit right now."
+    if "context length" in msg or "context_length" in msg or "too many tokens" in msg or "prompt is too long" in msg:
+        return "context_too_long", "This conversation has grown too long for the model. Start a new conversation to keep going."
     if name in {"APIConnectionError", "APITimeoutError", "RateLimitError", "InternalServerError", "APIStatusError",
                 "AuthenticationError", "PermissionDeniedError", "NotFoundError", "BadRequestError", "TimeoutException"} or status:
         return "provider_unavailable", "The model provider is unavailable. Please retry in a moment."
@@ -35,11 +37,21 @@ class AgentRunner:
     def __init__(self, graph: Any):
         self.graph = graph
 
-    async def stream_turn(self, thread_id: str, dataset_id: str, text: str) -> AsyncIterator[dict[str, Any]]:
+    async def _rewind(self, cfg: dict[str, Any], text: str) -> list[Any]:
+        """A retry replaces the failed exchange: remove the last question (if it is this one) and everything after it."""
+        msgs = (await self.graph.aget_state(cfg)).values.get("messages") or []
+        idx = next((i for i in range(len(msgs) - 1, -1, -1) if isinstance(msgs[i], HumanMessage)), None)
+        if idx is None or str(msgs[idx].content).strip() != text.strip():
+            return []
+        return [RemoveMessage(id=m.id) for m in msgs[idx:] if m.id]
+
+    async def stream_turn(self, thread_id: str, dataset_id: str, text: str, *, retry: bool = False) -> AsyncIterator[dict[str, Any]]:
         cfg = {"configurable": {"thread_id": thread_id}, "recursion_limit": RECURSION_LIMIT}
         yield {"type": "start", "messageId": "msg_a_" + uuid.uuid4().hex[:10]}
         try:
-            async for ev in self.graph.astream({"messages": [HumanMessage(text)], "dataset_id": dataset_id}, cfg, stream_mode="custom"):
+            removed = await self._rewind(cfg, text) if retry else []
+            inp = {"messages": [*removed, HumanMessage(text)], "dataset_id": dataset_id}
+            async for ev in self.graph.astream(inp, cfg, stream_mode="custom"):
                 yield ev
         except Exception as e:  # noqa: BLE001
             code, txt = classify_error(e)

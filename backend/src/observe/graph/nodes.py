@@ -11,6 +11,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.config import get_stream_writer
+from pydantic import ValidationError
 
 from observe.graph.prompts import SYSTEM, dataset_block
 from observe.llm import ModelProfile, get_model, get_profile, price
@@ -18,8 +19,7 @@ from observe.tools.args import parse_strict
 from observe.tools.base import MAX_TOOL_CALLS, Deps, ToolContext, bump, new_turn
 from observe.tools.registry import BY_NAME, TOOLS
 
-BUDGET_NOTE = ("Budget reached for this question: do not call any more tools. Answer now with what you have, "
-               "and say plainly what you could not check.")
+BUDGET_NOTE = "Step limit reached for this question: do not call any more tools. Answer now with what you have."
 COMPACT_CHARS = 400
 RAW_LOG_CHARS = 4000
 log = logging.getLogger("observe.graph")
@@ -45,6 +45,51 @@ def compact_history(messages: list[Any]) -> list[Any]:
     return out
 
 
+CANCELLED_NOTE = "Cancelled before this step finished: no result. Run it again if you still need it."
+
+
+def repair_orphan_tool_calls(messages: list[Any]) -> list[Any]:
+    """A turn cancelled mid-tool (Stop, dropped connection) leaves an AI message whose tool calls were never answered.
+    Providers reject that history, so answer each orphan with a synthetic ToolMessage right after its AI message."""
+    out: list[Any] = []
+    pending: dict[str, str] = {}
+
+    def flush() -> None:
+        for cid, name in pending.items():
+            out.append(ToolMessage(content=CANCELLED_NOTE, tool_call_id=cid, name=name))
+        pending.clear()
+
+    for m in messages:
+        if isinstance(m, ToolMessage):
+            pending.pop(m.tool_call_id, None)
+            out.append(m)
+            continue
+        flush()
+        out.append(m)
+        if isinstance(m, AIMessage) and m.tool_calls:
+            pending = {tc["id"]: tc["name"] for tc in m.tool_calls}
+    if pending and not (out and isinstance(out[-1], AIMessage)):
+        flush()   # trailing orphans only matter once something follows them; the live turn's own calls stay as they are
+    return out
+
+
+def user_cost_note(a: dict[str, Any] | None) -> str:
+    """Cost assumptions the user set (on the what-if card or by asking): the model must use them, not the defaults."""
+    if not a:
+        return ""
+    bits = [f"{r} rate {v:g}/h" for r, v in (a.get("role_rates") or {}).items()]
+    bits += [f"{k} {v:g} min" for k, v in (a.get("handling_minutes") or {}).items()]
+    bits += [f"{k} handled by {v}" for k, v in (a.get("activity_roles") or {}).items()]
+    if a.get("exception_rate") is not None:
+        bits.append(f"exception rate {a['exception_rate'] * 100:g}%")
+    return ("# Cost assumptions set by the user\n" + "; ".join(bits) + ". `cost_model` already applies them; "
+            "use these numbers when you quote costs.") if bits else ""
+
+
+def _arg_error(e: ValidationError) -> str:
+    return "; ".join(f"{'.'.join(str(x) for x in err['loc']) or '(arguments)'}: {err['msg']}" for err in e.errors())[:300]
+
+
 def make_nodes(deps: Deps, model_factory: Callable[[], BaseChatModel] | None = None, profile: ModelProfile | None = None):
     profile = profile or get_profile()
     schemas = [t.openai_schema() for t in TOOLS]
@@ -60,6 +105,9 @@ def make_nodes(deps: Deps, model_factory: Callable[[], BaseChatModel] | None = N
         turn = dict(state.get("turn") or new_turn())
         rt = deps.runtimes[state["dataset_id"]]
         sys_text = SYSTEM + "\n\n" + dataset_block(rt.cfg, rt.tax)
+        user_costs = user_cost_note(state.get("cost_assumptions"))
+        if user_costs:
+            sys_text += "\n\n" + user_costs
         limited = bool(turn.get("limit_hit"))
         if limited:
             sys_text += "\n\n" + BUDGET_NOTE
@@ -70,7 +118,7 @@ def make_nodes(deps: Deps, model_factory: Callable[[], BaseChatModel] | None = N
         model = (model_factory or get_model)()
         if not limited:
             model = model.bind_tools(schemas, parallel_tool_calls=False) if _accepts_parallel(model) else model.bind_tools(schemas)
-        messages = [sys_msg] + compact_history(list(state["messages"]))
+        messages = [sys_msg] + compact_history(repair_orphan_tool_calls(list(state["messages"])))
 
         emit({"type": "start-step"})
         full: AIMessageChunk | None = None
@@ -164,6 +212,14 @@ def make_nodes(deps: Deps, model_factory: Callable[[], BaseChatModel] | None = N
                     out_msgs.append(ToolMessage(content=text, tool_call_id=cid, name=name))
                     continue
                 args = fix.args
+            try:
+                args = spec.args_model.model_validate(args if isinstance(args, dict) else {}).model_dump(exclude_unset=True)
+            except ValidationError as e:
+                bump(turn, "arg_errors")
+                text = f"Invalid {name} arguments: {_arg_error(e)}. Fix them and call {name} again."
+                emit({"type": "tool-output-error", "toolCallId": cid, "errorText": text[:200]})
+                out_msgs.append(ToolMessage(content=text, tool_call_id=cid, name=name))
+                continue
             try:
                 res = await spec.fn(ctx, **args)
             except Exception as e:  # noqa: BLE001 - tools never raise to the graph

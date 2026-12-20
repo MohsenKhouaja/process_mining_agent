@@ -1,3 +1,6 @@
+import { resolveBlock } from "./blocks";
+import type { ToolPart } from "./wire/reducer";
+
 const ANALYSIS: Record<string, string> = {
   overview: "Overview",
   variants: "Paths cases take",
@@ -51,4 +54,17 @@ export function stepLabel(tool: string, input: unknown): string {
     default:
       return tool.replace(/_/g, " ");
   }
+}
+
+/**
+ * Failed steps are not shown: the model gets the error, retries or takes another route, and the user only sees the
+ * work that succeeded. Covers failed calls, SQL that errored and charts that could not be drawn.
+ */
+export function isHiddenStep(part: ToolPart): boolean {
+  if (part.state === "output-error") return true;
+  if (part.state !== "output-available") return false;
+  const o = part.output as { kind?: unknown; status?: unknown; block?: unknown } | null | undefined;
+  if (o?.kind === "sql" && o.status === "error") return true;
+  if (o?.kind === "chart") return resolveBlock(o.block).view === "error";
+  return false;
 }

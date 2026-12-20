@@ -33,7 +33,7 @@ async def test_api_replays_fixture_as_identical_sse_events(tmp_path, name):
     events = load(name)
 
     class Replay:
-        async def stream_turn(self, *a):
+        async def stream_turn(self, *a, **kw):
             for e in events:
                 yield e
 

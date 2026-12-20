@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isUnknownKind, pm4pyLabel, stepLabel } from "./steps";
+import { isHiddenStep, isUnknownKind, pm4pyLabel, stepLabel } from "./steps";
+import type { ToolPart } from "./wire/reducer";
 import { KNOWN_KINDS, ToolOutput } from "./wire/schema";
 
 describe("pm4py step label", () => {
@@ -32,4 +33,17 @@ describe("pm4py artifact and unknown kinds", () => {
     expect(isUnknownKind(null, KNOWN_KINDS)).toBe(false);
   });
   it("knows every kind the backend contract lists", () => expect(KNOWN_KINDS).toEqual(expect.arrayContaining(["schema", "sql", "analysis", "chart", "cost", "pm4py", "todos"])));
+});
+
+describe("quiet failures", () => {
+  const part = (over: Partial<ToolPart>): ToolPart => ({ type: "tool", toolCallId: "c", toolName: "run_sql", state: "output-available", ...over });
+  it("hides a failed tool call", () => expect(isHiddenStep(part({ state: "output-error", errorText: "boom" }))).toBe(true));
+  it("hides a SQL step whose query failed", () => expect(isHiddenStep(part({ output: { kind: "sql", status: "error", error: { message: "x" } } }))).toBe(true));
+  it("hides a chart that could not be drawn", () =>
+    expect(isHiddenStep(part({ toolName: "render_chart", output: { kind: "chart", block: { spec: { type: "bar", title: "t", resultId: "r_0123456789" }, status: "invalid", data: [], overflow: null } } }))).toBe(true));
+  it("keeps running and successful steps", () => {
+    expect(isHiddenStep(part({ state: "input-available" }))).toBe(false);
+    expect(isHiddenStep(part({ output: { kind: "sql", status: "ok" } }))).toBe(false);
+    expect(isHiddenStep(part({ output: { kind: "sql", status: "empty" } }))).toBe(false);
+  });
 });

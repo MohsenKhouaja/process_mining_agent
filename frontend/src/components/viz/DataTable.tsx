@@ -56,7 +56,7 @@ export function DataTable({ block, columns: given, rows: givenRows }: { block?: 
               type="button"
               className="rounded-md border bg-card px-2.5 py-1 text-foreground transition-colors hover:bg-muted"
               onClick={() =>
-                fetchResult(threadId!, block!.spec.resultId, 200)
+                fetchResult(threadId!, block!.spec.resultId, 1024)
                   .then((p) => setAll(p.rows))
                   .catch(() => setErr("Couldn't load the other rows. They may have expired."))
               }
