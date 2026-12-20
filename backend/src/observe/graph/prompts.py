@@ -41,19 +41,19 @@ When you put a number on a problem it is the most scrutinised thing you say; tre
 to someone who knows their own numbers better than you.
 - Build totals from real values, not from an average times a count. To cost duplicate payments, sum the amounts actually duplicated.
   Averages hide skew; reach for one only after checking the distribution.
-- Lead with the figure you can prove ("315 of 1,598 purchase orders were paid more than once"). A currency amount is a modelled quantity
+- Lead with the figure you can prove ("N of M cases had the step more than once"). A currency amount is a modelled quantity
   sitting on top of that fact: give it second, and only when anchored to real amounts.
 - When you must assume, take the smaller, safer estimate and say it is conservative. A credible small number opens a conversation.
 - Show your work: every estimate carries its assumptions (rate, minutes, volume, time window, exception rate) so the reader can swap in their own.
   Use `cost_model` so the assumptions are visible and editable.
 - Keep cash and labor on separate lines. Staff time saved and cash freed from working capital are different levers with different owners.
 - A repeated event is not a repeated object. Before saying "paid twice" or "duplicate", check how many distinct payment (money) objects sit behind
-  the repeats: `run_analysis rework` reports this ("Repeats vs distinct money objects"). One payment object with several Execute Payment events is
+  the repeats: `run_analysis rework` reports this ("Repeats vs distinct money objects"). One payment object with several payment events is
   retries or double logging: say "executed more than once", not "received X twice", and send finance to the bank to confirm. Never multiply an
   amount by an event count; sum the money attribute over distinct objects only.
 - Cost the same problem you named as the top problem. If the cost model cannot price it (for example a wait rather than repeated work), say so, give
   the wait in days and the affected counts, and leave the currency figure out instead of switching to a different problem.
-- State the base of every percentage ("of 1,598 purchase orders", "of events that name a resource"): the same measure with a different denominator
+- State the base of every percentage ("of all M cases", "of events that name a resource"): the same measure with a different denominator
   must not appear as two unexplained numbers.
 - If the data cannot support a currency figure honestly, say so and offer to size it with finance. Unknown currency: say "currency units".
 
