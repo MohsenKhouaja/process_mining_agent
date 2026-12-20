@@ -83,3 +83,14 @@ def test_dataset_block_carries_the_datasets_join_notes():
     block = dataset_block(cfg, Taxonomy.load(cfg.prepared_dir))
     notes = block.split("Notes:")[1].split("\n")[0]
     assert "application_case" in notes and "O_Create Offer" in notes and "offer for" in notes   # how offers join applications
+
+
+def test_system_prompt_carries_no_answers_from_any_dataset():
+    """The static prompt is shared by every dataset: no real figure or activity name may leak into it (it would hand the model an answer)."""
+    import re
+    from observe.config import load_datasets
+    figures = re.findall(r"(?<![=\d.,])\d[\d,.]{2,}", SYSTEM)   # "==x.y.z" is the pinned pm4py-mcp version, not a figure
+    assert figures == [], figures
+    for ds_id, cfg in load_datasets().items():
+        acts = [a["name"] for a in Taxonomy.load(cfg.prepared_dir).raw["activities"]]
+        assert [a for a in acts if a.lower() in SYSTEM.lower()] == [], ds_id
