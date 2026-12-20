@@ -12,7 +12,7 @@ from sqlglot.errors import SqlglotError
 from observe.sql.errors import SqlError, SqlFailure
 from observe.sql.format import format_preview
 from observe.sql.validate import structural_check
-from observe.sql.warnings import ocel_warnings, warnings_block
+from observe.sql.warnings import fanout_warnings, ocel_warnings, warnings_block
 from observe.tools.base import MAX_SAME_SQL_FAILURES, ToolContext, ToolResult, fingerprint
 
 PREVIEW_ROWS = 20
@@ -72,7 +72,7 @@ async def run_sql(ctx: ToolContext, query: str, purpose: str = "") -> ToolResult
         counted = await sql_client.count_rows(g.base_sql)
         total = counted if counted is not None else f"≥{n}"
     turn["consecutive_sql_failures"], turn["last_failed_sql_fp"] = 0, None
-    warns = ocel_warnings(sql, ctx.rt.tax)
+    warns = fanout_warnings(sql) + ocel_warnings(sql, ctx.rt.tax)
     rid = ctx.deps.store.put(ctx.thread_id, ctx.dataset_id, res.columns, res.column_types, res.rows, total,
                              {"tool": "run_sql", "query": sql, "ordered": _is_ordered(g.base_sql)})
     content = warnings_block(warns) + format_preview(res.columns, res.rows, total, rid)

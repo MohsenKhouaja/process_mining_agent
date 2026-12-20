@@ -174,7 +174,7 @@ class CostEngine:
             f"({sum(v[0] for v in occ_by.values()):,} occurrences). "
             f"Labor saving ≈ {labor_year:,.0f} {eff['currency']}/year after a {eff['exception_rate']*100:g}% exception rate "
             f"(= {saving_total:,.0f} over the {days}-day log, annualised). "
-            + ("Cash in scope: " + "; ".join(f"{amt:,.0f} summed over {n:,} distinct {nm} ({g})" for nm, amt, n, g in cash_rows) + ". This is value touched, not a saving."
+            + ("Cash in scope: " + "; ".join(f"{amt:,.0f} summed over {n:,} distinct {nm} ({g})" for nm, amt, n, g in cash_rows) + ". This is money involved (say \"money involved, not money lost\"), not a saving."
                if cash_rows else "No money attribute in this dataset; do not invent a currency figure."),
             "Assumptions: " + "; ".join(f"{r[0]} = {r[1]} ({r[2]})" for r in tbl.rows),
         ]

@@ -55,3 +55,37 @@ def test_echoed_names_are_sanitized():
 def test_taxonomy_case_type_families():
     assert TAX.case_type_for("money") == "orders"
     assert TAX.case_type_for(None) == "items"
+
+
+# --- money summed after joining to events (the fan-out that turned 1.03M into 1.34M in live runs) ---
+from observe.sql.warnings import fanout_warnings  # noqa: E402
+
+LIVE_BUG = ("SELECT COUNT(DISTINCT c.case_id) AS orders_with_reminder, SUM(o.price) AS value_eur FROM case_events_orders c "
+            "JOIN orders_current o ON o.object_id = c.case_id WHERE c.activity = 'payment reminder'")
+
+
+def test_sum_of_a_current_money_column_after_an_event_join_is_flagged():
+    w = fanout_warnings(LIVE_BUG)
+    assert len(w) == 1 and "orders_current" in w[0] and "more than once" in w[0] and "IN (SELECT" in w[0]
+
+
+def test_the_same_fan_out_through_event_objects_and_events_is_flagged():
+    q = ("SELECT SUM(oc.price) FROM events e JOIN event_objects eo ON eo.event_id = e.event_id "
+         "JOIN orders_current oc ON oc.object_id = eo.object_id WHERE e.activity = 'payment reminder'")
+    assert len(fanout_warnings(q)) == 1
+
+
+def test_summing_over_distinct_objects_via_a_subquery_is_fine():
+    q = ("SELECT SUM(price) FROM orders_current WHERE object_id IN "
+         "(SELECT case_id FROM case_events_orders WHERE activity = 'payment reminder')")
+    assert fanout_warnings(q) == []
+
+
+def test_counts_and_non_money_sums_over_events_are_fine():
+    assert fanout_warnings("SELECT activity, COUNT(*) FROM events GROUP BY 1") == []
+    assert fanout_warnings("SELECT SUM(a.value_num) FROM events e JOIN event_attributes a USING (event_id)") == []
+    assert fanout_warnings("SELECT SUM(price) FROM orders_current") == []
+
+
+def test_unparseable_sql_gives_no_fan_out_warning():
+    assert fanout_warnings("SELEC nonsense ((") == []

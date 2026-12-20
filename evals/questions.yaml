@@ -11,9 +11,9 @@ questions:
   - id: q2_standard_path
     text: "What share of cases leave the standard path, and what does that cost?"
     tools_any: [run_analysis]
-    text_any: ["%"]
+    text_any: ["%|percent|\\b\\d+ (in|of|out of) (5|10|100)\\b"]   # plain wording: "about 84 in 100 items"
     expect:
-      om: ["\\b8[3-6](\\.\\d+)?\\s*%"]
+      om: ["\\b8[3-6](\\.\\d+)?\\s*(%|percent|in 100|out of 100)"]
   - id: q3_bottleneck
     text: "Where do cases wait the longest, and how much time is stuck there?"
     tools_any: [run_analysis, run_sql]
@@ -31,7 +31,7 @@ questions:
   - id: q6_money
     text: "Roughly how much is the top problem costing us?"
     tools_any: [run_analysis, run_sql, cost_model]
-    text_any: ["\\$|USD|€|assum|currency units|cannot (put|give)|can.t (put|give)|no money"]
+    text_any: ["\\$|USD|€|assum|currency|cannot (put|give)|can.t (put|give)|no money"]   # "the data doesn't state the currency"
     # Guard: no single money figure may exceed the total value of all money objects (4,761,910 = all orders on `om`;
     # 58,785,600 = all 927 payments on `p2p`). An events x amount product breaks this, or the duplicate-claim check in run.py.
     money_upper_bound: {om: 4761910, p2p: 58785600}
