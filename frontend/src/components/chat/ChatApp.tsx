@@ -6,10 +6,10 @@ import { AssistantRuntimeProvider, useExternalStoreRuntime, type AppendMessage, 
 import { useObserveChat, type UiMessage } from "@/lib/useObserveChat";
 import type { AssistantTurn } from "@/lib/wire/reducer";
 import { CurrentTurnContext, RetryContext, RunningContext, ThreadIdContext, TurnsContext } from "./context";
+import { Briefing } from "./Briefing";
 import { Header } from "./Header";
-import { HistoryDrawer, HistorySidebar } from "./HistoryPanel";
+import { Rail, RailDrawer } from "./Rail";
 import { Thread } from "./Thread";
-import { Welcome } from "./Welcome";
 
 type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 
@@ -36,9 +36,7 @@ const textOf = (a: AppendMessage) => a.content.map((p) => (p.type === "text" ? p
 
 export function ChatApp() {
   const chat = useObserveChat();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const toggleSidebar = () => setSidebarOpen((o) => !o);
   const turns = useMemo(() => {
     const r: Record<string, AssistantTurn> = {};
     for (const m of chat.messages) if (m.role === "assistant") r[m.id] = m.turn;
@@ -63,34 +61,32 @@ export function ChatApp() {
           <RunningContext.Provider value={chat.running}>
           <RetryContext.Provider value={{ retry: chat.retry, canRetry }}>
             <CurrentTurnContext.Provider value={null}>
-              <div className="flex h-full flex-col">
-                <Header chat={chat} sidebarOpen={sidebarOpen} onToggleSidebar={toggleSidebar} onOpenDrawer={() => setDrawerOpen(true)} />
-                <HistoryDrawer chat={chat} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
-                <div className="flex min-h-0 flex-1">
-                  {sidebarOpen && <HistorySidebar chat={chat} />}
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    {chat.notice && (
-                      <p role="status" className="border-b bg-signal-soft px-4 py-2 text-center text-sm text-foreground">
-                        {chat.notice}
-                      </p>
-                    )}
-                    {chat.loadError ? (
-                      <div className="mx-auto mt-20 flex w-full max-w-md flex-col items-start px-6">
-                        <span className="grid size-10 place-items-center rounded-lg bg-destructive/10 text-destructive">
-                          <WifiOff className="size-5" aria-hidden />
-                        </span>
-                        <h1 className="mt-4 text-2xl font-semibold">Can&apos;t reach the analysis server</h1>
-                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{chat.loadError} The demo may be restarting. Try again in a moment.</p>
-                        <button type="button" className="mt-5 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90" onClick={() => location.reload()}>
-                          Try again
-                        </button>
-                      </div>
-                    ) : chat.messages.length === 0 ? (
-                      <Welcome chat={chat} />
-                    ) : (
-                      <Thread chat={chat} />
-                    )}
-                  </div>
+              <div className="flex h-full">
+                <Rail chat={chat} />
+                <RailDrawer chat={chat} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <Header chat={chat} onOpenDrawer={() => setDrawerOpen(true)} />
+                  {chat.notice && (
+                    <p role="status" className="border-b bg-signal-soft px-4 py-2 text-center text-sm text-foreground">
+                      {chat.notice}
+                    </p>
+                  )}
+                  {chat.loadError ? (
+                    <div className="mx-auto mt-20 flex w-full max-w-md flex-col items-start px-6">
+                      <span className="grid size-10 place-items-center rounded-xl bg-destructive/10 text-destructive">
+                        <WifiOff className="size-5" aria-hidden />
+                      </span>
+                      <h1 className="disp mt-4 text-3xl">Can&apos;t reach the analysis server</h1>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{chat.loadError} The demo may be restarting. Try again in a moment.</p>
+                      <button type="button" className="mt-5 inline-flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-semibold text-background hover:opacity-90" onClick={() => location.reload()}>
+                        Try again
+                      </button>
+                    </div>
+                  ) : chat.messages.length === 0 ? (
+                    <Briefing chat={chat} />
+                  ) : (
+                    <Thread chat={chat} />
+                  )}
                 </div>
               </div>
             </CurrentTurnContext.Provider>

@@ -8,8 +8,8 @@
  */
 export type MascotState = "idle" | "thinking";
 
-const INK = "oklch(0.27 0.055 262)";
-const PAPER = "#efe9dd";
+const INK = "#221b1d";
+const PAPER = "#faf6f3";
 
 export function Mascot({ state = "idle", className = "size-7", label }: { state?: MascotState; className?: string; label?: string }) {
   return (

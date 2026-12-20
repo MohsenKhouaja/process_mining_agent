@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observe: see how work really flows</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="theme-bloom.css">
+<style>
+:root{ --font-mono:"Geist Mono"; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body),system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.disp{font-family:var(--font-display),system-ui,sans-serif;font-weight:var(--display-weight);letter-spacing:var(--display-tracking);line-height:1.02}
+.btn{display:inline-flex;align-items:center;gap:8px;font:600 15px var(--font-body),system-ui;border-radius:var(--button-radius);padding:13px 22px;border:0;cursor:pointer;text-decoration:none;transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+
+/* ---------- hero ---------- */
+.hero{position:relative;min-height:100vh;display:flex;flex-direction:column;isolation:isolate;overflow:hidden;color:var(--bg)}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;
+  background:radial-gradient(var(--gradient-size) 85% at 50% var(--gradient-origin-y), var(--bg) 0%, var(--gradient-halo) 22%, var(--gradient-core) 48%, color-mix(in oklch,var(--gradient-core) 55%,var(--gradient-crown)) 72%, var(--gradient-crown) 100%)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top, var(--bg) 0%, transparent 24%)}
+.grain{position:absolute;inset:0;z-index:-1;opacity:.1;mix-blend-mode:multiply;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
+nav.top{display:flex;align-items:center;justify-content:space-between;padding:20px 40px;position:relative;z-index:2}
+.logo{display:flex;align-items:center;gap:10px;font:650 19px var(--font-display);letter-spacing:-.02em;color:inherit;text-decoration:none}
+.logo svg{width:24px;height:24px}
+.links{display:flex;gap:32px;font-size:15px;opacity:.85}
+.links a{color:inherit;text-decoration:none}
+.nav-btn{font:600 14px var(--font-body);padding:8px 16px;border-radius:999px;background:color-mix(in oklch,var(--bg) 16%,transparent);color:var(--bg);backdrop-filter:blur(8px);text-decoration:none}
+.hero .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 24px 140px}
+.hero h1{font-size:clamp(46px,6.6vw,88px);margin:0 0 26px;max-width:14ch}
+.hero p{font-size:19px;line-height:1.6;max-width:36rem;margin:0 0 34px;color:color-mix(in oklch,var(--bg) 84%,var(--gradient-core))}
+.cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn.hp{background:var(--bg);color:var(--fg)}
+.btn.hg{background:color-mix(in oklch,var(--bg) 16%,transparent);color:var(--bg);backdrop-filter:blur(8px)}
+.scroll-hint{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);font:12px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:8px}
+.scroll-hint i{width:1px;height:34px;background:linear-gradient(var(--muted),transparent);animation:drip 1.8s ease-in-out infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ---------- the pinned scene ---------- */
+#scene{position:relative;height:720vh}
+.pin{position:sticky;top:0;height:100vh;overflow:hidden;isolation:isolate}
+.pin::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 65% at 62% 55%, color-mix(in oklch,var(--gradient-halo) 75%,var(--bg)) 0%, transparent 70%)}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%}
+.caps{position:absolute;left:56px;top:50%;transform:translateY(-50%);width:min(30vw,400px);height:60vh;pointer-events:none}
+.cap{position:absolute;left:0;top:50%;transform:translateY(-50%);opacity:0;will-change:opacity,transform}
+.cap .k{font:12px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.cap h2{font-size:clamp(30px,3.3vw,48px);margin:0 0 14px}
+.cap p{font-size:17px;line-height:1.55;color:var(--muted);margin:0}
+.cap em{font-style:normal;color:var(--accent-ink)}
+.rail{position:absolute;right:28px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:14px;align-items:flex-end}
+.rail span{display:flex;align-items:center;gap:10px;font:11px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);opacity:.45;transition:opacity .3s}
+.rail span::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--muted);transition:transform .3s,background .3s}
+.rail span.on{opacity:1;color:var(--fg)}
+.rail span.on::after{background:var(--accent);transform:scale(1.5)}
+
+/* hotspots (beat 6) */
+.hot{position:absolute;width:min(520px,44vw);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;opacity:0;box-shadow:0 40px 90px -40px color-mix(in oklch,var(--gradient-crown) 40%,transparent)}
+.hot h3{margin:0 0 4px;font:600 16px var(--font-body)}
+.hot .sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+.hrow{display:grid;grid-template-columns:1fr 150px;gap:6px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.hrow b{font-weight:600;font-size:15px}
+.hrow small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.hrow .tr{height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.hrow .tr i{display:block;height:100%;border-radius:999px;background:var(--chart-base);transform-origin:left;transform:scaleX(0)}
+.hrow.first .tr i{background:var(--accent)}
+.hrow .pill{grid-column:1/-1;justify-self:start;font-size:12px;border-radius:999px;padding:3px 10px;background:var(--accent-soft);color:var(--accent-ink)}
+
+/* analyst (beat 7) */
+.analyst{position:absolute;width:min(560px,46vw);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 40px 90px -40px color-mix(in oklch,var(--gradient-crown) 40%,transparent);opacity:0}
+.analyst .bubble{margin-left:auto;width:max-content;max-width:90%;min-height:42px;background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:22px 22px 6px 22px;font-size:15.5px}
+.analyst .bubble .caret{display:inline-block;width:2px;height:1em;background:currentColor;vertical-align:-2px;margin-left:1px;animation:blink 1s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+.analyst .steps{display:grid;gap:9px;margin:16px 0}
+.analyst .step{display:flex;align-items:center;gap:10px;font-size:14px;opacity:0;transform:translateY(6px)}
+.analyst .step .ic{width:22px;height:22px;border-radius:7px;background:var(--surface-2);display:grid;place-items:center;color:var(--muted);font:10px var(--font-mono)}
+.analyst .step .ok{margin-left:auto;color:#3d7a52;font-weight:700}
+.analyst .bars{background:var(--surface-2);border-radius:14px;padding:14px 16px}
+.analyst .bars h3{margin:0 0 10px;font:600 14px var(--font-body)}
+.analyst .bar{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;font-size:12px;margin:7px 0}
+.analyst .bar span:first-child{text-align:right;color:var(--muted);line-height:1.2}
+.analyst .bar .fill{display:block;height:12px;border-radius:999px;background:var(--chart-base);transform-origin:left;transform:scaleX(0)}
+.analyst .bar.hot2 .fill{background:var(--accent)}
+.analyst .ans{font-size:15px;line-height:1.6;margin-top:14px;opacity:0}
+.analyst .ans mark{background:var(--accent-soft);color:var(--fg);font-weight:600;padding:1px 6px;border-radius:6px}
+.analyst .ex{font:11px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+
+/* ---------- after the scene ---------- */
+section.after{padding:120px 40px 40px;text-align:center;position:relative;z-index:1;isolation:isolate}
+section.after::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 60% at 50% 0%, color-mix(in oklch,var(--gradient-halo) 70%,var(--bg)) 0%, transparent 70%)}
+section.after h2{font-size:clamp(34px,4.2vw,56px);margin:0 auto 14px;max-width:16ch}
+section.after p.i{color:var(--muted);font-size:18px;margin:0 auto 44px;max-width:40rem;line-height:1.55}
+.filter{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface-2);margin:0 auto 36px}
+.filter button{all:unset;cursor:pointer;font:500 14px var(--font-body);padding:8px 16px;border-radius:999px;color:var(--muted)}
+.filter button span{font:12px var(--font-mono);opacity:.7;margin-left:6px}
+.filter button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px color-mix(in oklch,var(--fg) 12%,transparent)}
+.cogrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:1180px;margin:0 auto;text-align:left}
+.co{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;text-decoration:none;color:inherit;transition:transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s,opacity .3s}
+.co:hover{transform:translateY(-4px);box-shadow:0 30px 60px -34px color-mix(in oklch,var(--gradient-crown) 50%,transparent)}
+.co.hide{display:none}
+.co-top{position:relative;height:128px;padding:14px 16px;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between}
+.co-top::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 140% at 50% 120%, var(--gradient-core) 0%, var(--gradient-halo) 45%, var(--bg) 85%);opacity:.55;transition:opacity .3s}
+.co.real .co-top::before{background:radial-gradient(120% 140% at 50% 120%, color-mix(in oklch,var(--gradient-core) 70%,var(--gradient-crown)) 0%, var(--gradient-core) 40%, var(--gradient-halo) 75%)}
+.co:hover .co-top::before{opacity:.9}
+.co-tags{display:flex;gap:6px}
+.co-tags span{font-size:12px;border-radius:999px;padding:4px 10px;background:color-mix(in oklch,var(--surface) 80%,transparent);color:var(--fg);backdrop-filter:blur(6px)}
+.co-tags span.real{background:var(--fg);color:var(--bg)}
+.co-path{display:flex;align-items:baseline;gap:10px}
+.co-path b{font:650 34px var(--font-display);letter-spacing:-.04em;line-height:1}
+.co-path small{font-size:13px;line-height:1.3;color:color-mix(in oklch,var(--fg) 70%,var(--muted))}
+.co-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.co h3{margin:0;font:650 19px var(--font-display);letter-spacing:-.025em;line-height:1.2}
+.co p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.co-facts{font:12px var(--font-mono);color:var(--muted);margin-top:2px}
+.co-sus{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.co-sus span{font-size:12px;border-radius:999px;padding:3px 9px;background:var(--accent-soft);color:var(--accent-ink)}
+.co-go{margin-top:auto;padding-top:12px;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px;border-top:1px solid var(--line)}
+.co-go i{font-style:normal;transition:transform .25s}
+.co:hover .co-go i{transform:translateX(4px)}
+footer{position:relative;z-index:0;isolation:isolate;overflow:hidden;min-height:calc(42vh + 230px);margin-top:-42vh;display:flex;flex-direction:column;justify-content:flex-end;padding:0 40px 36px;color:color-mix(in oklch,var(--bg) 78%,transparent);font-size:13px}
+/* the hero's radial gradient, flipped: light at the top, dark at the bottom */
+footer::before{content:"";position:absolute;inset:0;z-index:-2;
+  background:radial-gradient(62% 105% at 50% 0%, var(--bg) 0%, var(--gradient-halo) 22%, var(--gradient-core) 48%, color-mix(in oklch,var(--gradient-core) 55%,var(--gradient-crown)) 72%, var(--gradient-crown) 100%)}
+footer::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom, var(--bg) 0%, color-mix(in oklch,var(--bg) 96%,transparent) 6%, color-mix(in oklch,var(--bg) 84%,transparent) 14%, color-mix(in oklch,var(--bg) 62%,transparent) 23%, color-mix(in oklch,var(--bg) 36%,transparent) 32%, color-mix(in oklch,var(--bg) 14%,transparent) 41%, transparent 50%)}
+footer .grain{z-index:-1;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 45%);mask-image:linear-gradient(to bottom,transparent,#000 45%)}
+.foot-row{max-width:1180px;width:100%;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.made{color:var(--bg);font-size:15px}
+.made b{font-weight:600}
+.gh{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:var(--bg);color:var(--fg);text-decoration:none;font-weight:600;font-size:14px;transition:transform .15s}
+.gh:hover{transform:translateY(-1px)}
+.gh svg{width:17px;height:17px}
+.foot-note{max-width:1180px;width:100%;margin:18px auto 0;font-size:12px;line-height:1.5}
+
+@media (max-width:860px){
+  nav.top{padding:18px 20px}.links{display:none}
+  .caps{left:20px;right:20px;width:auto;top:9vh;transform:none;height:auto}
+  .cap{top:0;transform:none}
+  .rail{display:none}
+  .analyst,.hot{width:calc(100% - 40px)}
+  .cogrid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+  <header class="hero">
+    <div class="grain"></div>
+    <nav class="top">
+      <a class="logo" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h6M3 12h13M3 17h9"/><circle cx="19.5" cy="12" r="2"/></svg>Observe</a>
+      <div class="links"><a href="#scene">How it works</a><a href="#cases">Companies</a></div>
+      <a class="nav-btn" href="agent.html">Try it</a>
+    </nav>
+    <div class="center">
+      <h1 class="disp">See how work really flows through a company</h1>
+      <p>Every order, invoice and delivery leaves a timestamp in systems like SAP or a CRM. Observe rebuilds the trail with process mining, then answers in plain English: where the money leaks, and what to automate first.</p>
+      <div class="cta"><a class="btn hp" href="agent.html">Ask the analyst</a><a class="btn hg" href="#scene">See how it works ↓</a></div>
+    </div>
+    <div class="scroll-hint">Scroll<i></i></div>
+  </header>
+
+  <section id="scene" aria-label="How Observe works">
+    <div class="pin">
+      <canvas id="cv" aria-hidden="true"></canvas>
+      <div class="caps">
+        <div class="cap"><div class="k">The raw material</div><h2 class="disp">Every process leaves a trail.</h2><p>Each order, invoice, approval and delivery is stamped with a time in systems like SAP or a CRM. Millions of rows that nobody reads.</p></div>
+        <div class="cap"><div class="k">The problem</div><h2 class="disp">But the trail is scattered.</h2><p>Each system holds its own slice, and each one looks fine on its own. Nobody sees a case from start to finish.</p></div>
+        <div class="cap"><div class="k">Process mining</div><h2 class="disp">Process mining stitches it back together.</h2><p>It links every event to the case it belongs to, whether that's an order, an invoice or a claim, and rebuilds each journey end to end.</p></div>
+        <div class="cap"><div class="k">The real process</div><h2 class="disp">Thousands of journeys show how work really flows.</h2><p>Most cases take the straight path. Some wait, loop back or get done twice.</p></div>
+        <div class="cap"><div class="k">Why it works</div><h2 class="disp">Averages hide the loops.</h2><p>A dashboard reports one average. Following every case separates the smooth ones from the <em>stuck</em> ones, and shows where they stall.</p></div>
+        <div class="cap"><div class="k">The leak</div><h2 class="disp">Then put a price on every delay.</h2><p>Cases times hours times cost. Labor and cash stay separate, so you can see what to automate and what it frees up.</p></div>
+        <div class="cap"><div class="k">Your analyst</div><h2 class="disp">Now just ask.</h2><p>Observe does all of this for you. Ask in plain English and get a chart, a number and what to automate first.</p></div>
+      </div>
+      <div class="hot" id="hot">
+        <h3>Where time and money go</h3>
+        <p class="sub">Ranked by cost: cases × hours × rate</p>
+        <div class="hrow first"><div><b>Payment reminders</b><small>cases wait weeks for cash</small></div><div class="tr"><i style="width:100%"></i></div><span class="pill">automate first</span></div>
+        <div class="hrow"><div><b>Approval loops</b><small>work sent back and redone</small></div><div class="tr"><i style="width:62%"></i></div></div>
+        <div class="hrow"><div><b>Manual re-entry</b><small>the same data typed twice</small></div><div class="tr"><i style="width:38%"></i></div></div>
+      </div>
+      <div class="analyst" id="analyst">
+        <div class="ex">Example</div>
+        <div class="bubble"><span id="typed"></span><span class="caret"></span></div>
+        <div class="steps">
+          <div class="step"><span class="ic">≡</span>Read the company's event log<span class="ok">✓</span></div>
+          <div class="step"><span class="ic">⌁</span>Found where cases wait and loop<span class="ok">✓</span></div>
+          <div class="step"><span class="ic">$</span>Estimated what each one costs<span class="ok">✓</span></div>
+        </div>
+        <div class="bars"><h3>Longest waits between steps</h3>
+          <div class="bar hot2"><span>invoiced → paid</span><span><span class="fill" style="width:100%"></span></span></div>
+          <div class="bar hot2"><span>sent back → approved</span><span><span class="fill" style="width:70%"></span></span></div>
+          <div class="bar"><span>ordered → approved</span><span><span class="fill" style="width:32%"></span></span></div>
+          <div class="bar"><span>shipped → delivered</span><span><span class="fill" style="width:18%"></span></span></div>
+        </div>
+        <div class="ans" id="ans">Start with payment reminders: that's <mark>where cases wait longest</mark> and where the most cash sits. Approval loops come next.</div>
+      </div>
+      <nav class="rail" aria-hidden="true"><span>Trail</span><span>Scattered</span><span>Stitched</span><span>Journeys</span><span>Averages</span><span>The leak</span><span>Ask</span></nav>
+    </div>
+  </section>
+
+  <section class="after" id="cases">
+    <h2 class="disp">Pick a company. Ask the analyst anything.</h2>
+    <p class="i">Six companies, six different processes. Two are real and anonymised, four are simulated. Each one briefs you on its business before you ask your first question.</p>
+    <div class="filter" id="filter"><button data-k="all" aria-pressed="true">All<span>6</span></button><button data-k="real" aria-pressed="false">Real data<span>2</span></button><button data-k="simulated" aria-pressed="false">Simulated<span>4</span></button></div>
+    <div class="cogrid" id="cogrid"></div>
+  </section>
+  <footer>
+    <div class="grain"></div>
+    <div class="foot-row">
+      <span class="made">Made by <b>Mohsen Khouaja</b></span>
+      <a class="gh" href="https://github.com/MohsenKhouaja/process_mining_agent" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>GitHub</a>
+    </div>
+    <p class="foot-note">The animation above is illustrative. Example data: simulated companies from RWTH Aachen (CC BY 4.0) and anonymised BPI Challenge logs.</p>
+  </footer>
+
+<script src="companies.js"></script>
+<script>
+/* ===================== company cards ===================== */
+(function(){
+  const nf=new Intl.NumberFormat("en-US");
+  document.getElementById("cogrid").innerHTML = COMPANIES.map(c=>`
+    <a class="co ${c.kind}" data-kind="${c.kind}" href="agent.html?c=${c.id}">
+      <div class="co-top"><div class="co-tags"><span>${c.process}</span><span class="${c.kind==="real"?"real":""}">${c.kind==="real"?"real data":"simulated"}</span></div><div class="co-path"><b>${c.pathShare}%</b><small>of ${c.caseLabel}s take the usual path</small></div></div>
+      <div class="co-body"><h3>${c.title}</h3><p>${c.blurb}</p>
+        <div class="co-facts">${nf.format(c.events)} events · ${nf.format(c.cases)} ${c.caseLabel}s · ${nf.format(c.paths)} paths</div>
+        <div class="co-sus">${c.suspects.slice(0,2).map(x=>`<span>${x}</span>`).join("")}</div>
+        <div class="co-go">Open the case file <i>→</i></div></div>
+    </a>`).join("");
+  const f=document.getElementById("filter");
+  f.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
+    f.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x===b));
+    document.querySelectorAll(".co").forEach(card=>card.classList.toggle("hide", b.dataset.k!=="all" && card.dataset.kind!==b.dataset.k)); });
+})();
+
+/* ===================== illustrative data: a generic order-to-cash process ===================== */
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const LANES = ["CRM", "Email & approvals", "Warehouse", "ERP & billing"];
+const FG = 6;                // cases we follow by eye
+function makeCase(c){
+  const ev = []; let t = c*3.2 + rnd()*2; const s = t;
+  const add = (a, lane, dt, warn) => { t += dt; ev.push({a, lane, t, warn}); };
+  add("order received", 0, 0);
+  add("approved", 1, 1.2+rnd()*1.8);
+  if (c%4===1){ ev[ev.length-1].a="sent back"; ev[ev.length-1].warn=1; add("approved", 1, 5+rnd()*3); }
+  add("shipped", 2, 2+rnd()*2);
+  add("delivered", 2, 1.8+rnd()*1.5);
+  add("invoiced", 3, 1.2+rnd());
+  if (c%3===0){ add("reminder", 1, 12+rnd()*3, 1); if (c===0) add("reminder", 1, 12+rnd()*3, 1); add("paid", 3, 3+rnd()*4); }
+  else add("paid", 3, 4+rnd()*4);
+  return {s, ev, dur: t - s, stuck: ev.some(e=>e.warn)};
+}
+const FGC = Array.from({length:FG}, (_,c)=>makeCase(c));
+// scattered positions for the raw-log view
+FGC.forEach(k=>k.ev.forEach(e=>{ e.rx=rnd(); e.ry=rnd(); e.ap=rnd(); }));
+// the crowd: illustrative durations, most smooth, some stuck
+const BG = Array.from({length:190}, ()=>{ const stuck = rnd()<0.22; return {dur: stuck ? 24+rnd()*36 : 5+(-Math.log(1-rnd()))*4, stuck}; });
+// every case gets a row; the followed cases are spread through the crowd
+const ALL = BG.map(b=>({...b, fg:-1}));
+FGC.forEach((k,i)=>ALL.splice(Math.round((i+.5)*ALL.length/FG), 0, {dur:k.dur, stuck:k.stuck, fg:i}));
+ALL.forEach((r,i)=>r.nat=i);
+[...ALL].sort((a,b)=>(a.stuck-b.stuck)||a.dur-b.dur).forEach((r,k)=>r.sorted=k);
+const firstStuck = ALL.filter(r=>!r.stuck).length;
+const TMAX = Math.max(...FGC.flatMap(k=>k.ev.map(e=>e.t)))*1.03;
+const avgDur = ALL.reduce((s,r)=>s+r.dur,0)/ALL.length;
+const SCATTER_LABELS = [["invoice sent","Tue 09:14"],["order received","Mon 16:02"],["approved","Wed 11:40"],["shipped","Thu 07:55"],["payment","Fri 13:21"],["reminder","Mon 08:00"]];
+
+/* ===================== helpers ===================== */
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ss=(a,b,x)=>{ const t=clamp((x-a)/(b-a)); return t*t*(3-2*t); };
+const lin=(a,b,x)=>clamp((x-a)/(b-a));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $=id=>document.getElementById(id);
+const css=getComputedStyle(document.documentElement);
+const C={ fg:css.getPropertyValue("--fg").trim(), muted:css.getPropertyValue("--muted").trim(), line:css.getPropertyValue("--line").trim(),
+  accent:css.getPropertyValue("--accent").trim(), base:css.getPropertyValue("--chart-base").trim(), surface:css.getPropertyValue("--surface").trim(),
+  good:"#3d7a52", accentInk:"#a8402f" };
+const CAPS = [[0,.12],[.12,.27],[.27,.44],[.44,.58],[.58,.72],[.72,.86],[.86,1.5]];
+
+/* ===================== canvas ===================== */
+const cv=$("cv"), g=cv.getContext("2d");
+let W=0,H=0,dpr=1, area={x:0,y:0,w:0,h:0};
+function resize(){
+  dpr=devicePixelRatio||1; W=cv.clientWidth; H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr;
+  const narrow=W<860, ax=Math.max(W*0.38,470);
+  area = narrow ? {x:24, y:H*0.42, w:W-48, h:H*0.46} : {x:ax+60, y:H*0.2, w:W-ax-260, h:H*0.62};
+}
+addEventListener("resize", resize); resize();
+let BASE=1;
+function dot(x,y,r,fill,stroke,lw=2){ if(r<=0.2) return; g.beginPath(); g.arc(x,y,r,0,Math.PI*2); if(fill){g.fillStyle=fill; g.fill();} if(stroke){g.lineWidth=lw; g.strokeStyle=stroke; g.stroke();} }
+function line(x1,y1,x2,y2,color,w,dash){ g.beginPath(); g.setLineDash(dash||[]); g.lineWidth=w; g.strokeStyle=color; g.lineCap="round"; g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); g.setLineDash([]); }
+function text(t,x,y,{size=12,color=C.fg,align="left",mono=false,weight=400,alpha=1}={}){ const keep=g.globalAlpha; g.globalAlpha=alpha*BASE; g.fillStyle=color; g.textAlign=align; g.font=`${weight} ${size}px ${mono?'"Geist Mono",monospace':'Geist,system-ui,sans-serif'}`; g.fillText(t,x,y); g.globalAlpha=keep; }
+
+function render(p){
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const A=area;
+  // beat progress
+  const toLane   = ss(.13,.21,p);   // raw events fly into the systems they live in
+  const link     = ss(.28,.33,p);   // events of the same case get joined
+  const collapse = ss(.34,.41,p);   // each case becomes one timeline
+  const zoom     = ss(.45,.52,p);   // the followed cases join the crowd, aligned at their start
+  const crowd    = k => ss(.47+k*.00025,.55+k*.00025,p);
+  const sort     = ss(.60,.67,p);
+  const avgL     = ss(.62,.66,p);
+  const dim      = ss(.73,.77,p);
+  const away     = ss(.86,.90,p);
+  BASE = 1-away; g.globalAlpha = 1-away*0.88;
+
+  // coordinate systems
+  const X = t => A.x + (t/TMAX)*A.w;                       // calendar time
+  const DMAX = 62, XD = d => A.x + (Math.min(d,DMAX)/DMAX)*A.w;        // time since the case started
+  const laneY = l => A.y + A.h*(0.14 + l*0.24);
+  const fgRow = i => A.y + A.h*(0.08 + i*(0.84/(FG-1)));
+  const rows = ALL.length, gap = 16, rowH = (A.h-gap)/rows;
+  const rowNat = k => A.y + (k+.5)*(A.h/rows);
+  const rowSorted = k => A.y + (k+.5)*rowH + (k>=firstStuck?gap:0);
+  const rowOf = r => lerp(rowNat(r.nat), rowSorted(r.sorted), sort);
+
+  // ---- the crowd (behind the followed cases) ----
+  if (zoom>0){
+    for (const r of ALL){ if (r.fg>=0) continue;
+      const len = (XD(r.dur)-A.x)*crowd(r.nat); if (len<=0) continue;
+      g.globalAlpha = (1-away*0.88)*(r.stuck ? 1 : 0.9-dim*0.72);
+      line(A.x, rowOf(r), A.x+len, rowOf(r), r.stuck?C.accent:C.base, Math.max(.8,rowH*.62)); }
+    g.globalAlpha = 1-away*0.88;
+    text("start", A.x, A.y+A.h+24, {size:11, color:C.muted, mono:true, alpha:zoom});
+    text("time →", A.x+A.w, A.y+A.h+24, {size:11, color:C.muted, mono:true, align:"right", alpha:zoom});
+    if (avgL>0){
+      const x = XD(avgDur); g.globalAlpha = avgL*(1-dim)*(1-away);
+      line(x, A.y-14, x, A.y+A.h+6, C.fg, 1.4, [4,5]); g.globalAlpha = 1-away*0.88;
+      text("dashboard average", x+8, A.y-18, {size:12, mono:true, alpha:avgL*(1-dim)});
+      text("smooth cases", XD(30), A.y + firstStuck*rowH*0.5, {size:13, color:C.muted, alpha:sort*(1-dim)});
+      text("stuck cases: waits, loops, rework", XD(DMAX), A.y+gap+firstStuck*rowH-6, {size:13, color:C.accentInk, weight:600, align:"right", alpha:sort*(1-dim)});
+    }
+  }
+
+  // ---- lanes (scattered beat) ----
+  const laneA = toLane*(1-collapse);
+  if (laneA>0.01){
+    LANES.forEach((name,l)=>{ const y=laneY(l); g.globalAlpha=laneA*(1-away);
+      line(A.x-8, y, A.x+A.w+8, y, C.line, 1);
+      text(name, A.x-20, y+4, {size:12, color:C.muted, align:"right", alpha:laneA});
+      text("● looks fine", A.x-20, y+20, {size:11, color:C.good, mono:true, align:"right", alpha:laneA*ss(.18,.22,p)}); });
+    g.globalAlpha = 1-away*0.88;
+  }
+
+  // ---- the followed cases ----
+  FGC.forEach((k,i)=>{
+    const r = ALL.find(x=>x.fg===i);
+    const pos = e => {
+      const sx = A.x + e.rx*A.w, sy = A.y + e.ry*A.h;                 // raw log: anywhere
+      const lx = X(e.t), ly = laneY(e.lane);                           // in its system
+      const cy = fgRow(i);                                             // one timeline per case
+      const zx = XD(e.t - k.s), zy = rowOf(r);                         // aligned at start, among the crowd
+      let x = lerp(sx, lx, toLane), y = lerp(sy, ly, toLane);
+      y = lerp(y, cy, collapse);
+      x = lerp(x, zx, zoom); y = lerp(y, zy, zoom);
+      return [x,y];
+    };
+    const pts = k.ev.map(pos);
+    const caseA = (1 - dim*(k.stuck?0:0.75));
+    // joining line
+    if (link>0){
+      g.globalAlpha = (1-away*0.88)*caseA;
+      const w = lerp(2, Math.max(1, rowH*.7), zoom);
+      const col = zoom>0.5 ? (k.stuck?C.accent:C.base) : C.fg;
+      const n = Math.max(1, Math.floor(link*(pts.length-1)+1e-6));
+      g.beginPath(); g.lineWidth=w; g.strokeStyle=col; g.lineCap="round"; g.lineJoin="round";
+      g.moveTo(...pts[0]); for (let j=1;j<=n;j++) g.lineTo(...pts[j]);
+      if (n<pts.length-1){ const f=link*(pts.length-1)-n; if(f>0) g.lineTo(lerp(pts[n][0],pts[n+1][0],f), lerp(pts[n][1],pts[n+1][1],f)); }
+      g.globalAlpha = (1-away*0.88)*caseA*(collapse<1 ? 1 : 1); g.stroke();
+    }
+    // event dots
+    k.ev.forEach((e,j)=>{
+      const pop = ss(e.ap*0.08, e.ap*0.08+0.025, p);
+      const rad = lerp(e.warn?5:4.5, 0, zoom)*pop;
+      g.globalAlpha = (1-away*0.88)*caseA;
+      dot(pts[j][0], pts[j][1], rad, e.warn?C.accent:C.surface, e.warn?C.accent:C.fg, 1.8);
+    });
+    // labels on one case once it's a timeline
+    if (i===0 && collapse>0.5 && zoom<0.5){
+      const al = ss(.39,.42,p)*(1-zoom*2);
+      k.ev.forEach((e,j)=>{ const [x,y]=pts[j]; const last=j===k.ev.length-1; if (!(j===0||e.warn||last)) return;
+        text(e.a, x, last ? y+20 : y-11, {size:11, color:e.warn?C.accentInk:C.fg, align:j===0?"left":last?"right":"center", alpha:al, weight:e.warn?600:400}); });
+    }
+  });
+
+  // raw-log labels on a few dots (beat 1)
+  const rawA = (1-toLane)*ss(.03,.07,p);
+  if (rawA>0.01){
+    let n=0;
+    for (const k of FGC) for (const e of k.ev){ if (n>=SCATTER_LABELS.length) break; if (e.ap>0.7) continue;
+      const [a,t] = SCATTER_LABELS[n++]; const x=A.x+e.rx*A.w, y=A.y+e.ry*A.h;
+      text(a, x+9, y-2, {size:12, alpha:rawA}); text(t, x+9, y+12, {size:10.5, color:C.muted, mono:true, alpha:rawA}); }
+  }
+  // "one case" label while collapsed
+  if (collapse>0.5 && zoom<0.5){ text("each line is one case, start to finish", A.x, A.y+A.h+24, {size:12, color:C.muted, mono:true, alpha:ss(.4,.43,p)*(1-zoom*2)}); }
+  g.globalAlpha=1;
+}
+
+/* ===================== DOM beats ===================== */
+const caps=[...document.querySelectorAll(".cap")], rail=[...document.querySelectorAll(".rail span")];
+const hotBars=[...document.querySelectorAll(".hrow .tr i")], fills=[...document.querySelectorAll(".analyst .fill")], steps=[...document.querySelectorAll(".analyst .step")];
+const Q="What should we automate first?";
+function dom(p){
+  const narrow = W<860;
+  caps.forEach((c,i)=>{ const [a,b]=CAPS[i]; const o = ss(a-.005,a+.025,p)*(1-ss(b-.03,b,p)); const k = i===0 ? Math.max(o, 1-ss(b-.03,b,p)) : o;
+    c.style.opacity=k; c.style.transform = narrow ? `translateY(${(1-k)*16}px)` : `translateY(calc(-50% + ${(1-k)*16}px))`; });
+  rail.forEach((r,i)=>r.classList.toggle("on", p>=CAPS[i][0] && p<CAPS[i][1]));
+  // hotspots
+  const h=$("hot"), hk=ss(.74,.78,p)*(1-ss(.85,.87,p));
+  h.style.opacity=hk; h.style.left=(narrow?20:area.x+area.w/2-h.offsetWidth/2)+"px"; h.style.top=(narrow?H*0.36:H/2-h.offsetHeight/2)+(1-ss(.74,.78,p))*30+"px";
+  hotBars.forEach((b,i)=>b.style.transform=`scaleX(${ss(.77+i*.015,.81+i*.015,p)})`);
+  // analyst
+  const an=$("analyst"), k=ss(.87,.91,p);
+  an.style.opacity=k; an.style.left=(narrow?20:area.x+area.w/2-an.offsetWidth/2)+"px"; an.style.top=(narrow?H*0.3:H/2-an.offsetHeight/2)+(1-k)*40+"px";
+  $("typed").textContent=Q.slice(0, Math.round(Q.length*lin(.895,.93,p)));
+  steps.forEach((s,i)=>{ const t=ss(.93+i*.012,.94+i*.012,p); s.style.opacity=t; s.style.transform=`translateY(${(1-t)*6}px)`; });
+  fills.forEach((f,i)=>f.style.transform=`scaleX(${ss(.96+i*.005,.975+i*.005,p)})`);
+  $("ans").style.opacity=ss(.98,.995,p);
+}
+
+/* ===================== scroll loop ===================== */
+const scene=$("scene"); let target=0, cur=0;
+function progress(){ const r=scene.getBoundingClientRect(); return clamp(-r.top/(r.height-innerHeight)); }
+function frame(){ target=progress(); cur = reduce ? target : cur+(target-cur)*0.14; if (Math.abs(target-cur)<0.0002) cur=target; render(cur); dom(cur); requestAnimationFrame(frame); }
+document.fonts.ready.then(resize); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

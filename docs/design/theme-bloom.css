@@ -1,0 +1,27 @@
+/* Observe theme: Bloom. Chosen in the theme lab (docs/design/theme.html#p=bloom) on 2026-12-20.
+   Light page, big radial gradient (rose crown at the top, blush light rising from below), black ink, one coral accent. */
+:root {
+  --bg: #faf6f3;
+  --surface: #ffffff;
+  --surface-2: #f1e8e3;
+  --fg: #221b1d;
+  --muted: #6d6064;
+  --line: #ebdfda;
+  --accent: #e2553f;
+  --chart-base: #d9c8c2;
+  --gradient-core: #f2a9a0;
+  --gradient-halo: #f9ddd6;
+  --gradient-crown: #3b1f26;
+  --crown-strength: 0.75;
+  --gradient-origin-y: 100%;
+  --gradient-size: 120%;
+  --font-display: "Geist";
+  --font-body: "Geist";
+  --display-weight: 650;
+  --display-tracking: -0.05em;
+  --radius: 22px;
+  --button-radius: 999px;
+  /* derived */
+  --accent-ink: color-mix(in oklch, var(--accent) 68%, var(--fg));
+  --accent-soft: color-mix(in oklch, var(--accent) 16%, var(--bg));
+}
