@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observe: theme lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Hanken+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif&family=Fraunces:opsz,wght@9..144,400..800&family=Inter:wght@400..700&family=Inter+Tight:wght@400..800&family=IBM+Plex+Sans:wght@400..700&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400..800&family=Geist:wght@400..800&family=Geist+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400..800&family=Onest:wght@400..700&display=swap">
+<style>
+/* ---------- tokens (set by JS from the chosen preset); derived ones below ---------- */
+:root{
+  --bg:#f7f5ee;--surface:#fffdf8;--surface-2:#ece9df;--fg:#2a211d;--muted:#6f655e;--line:#e2ddd1;
+  --primary:#2a211d;--primary-fg:#fbf8f1;--accent:#ef7d4f;--chart-base:#cfc6b8;--good:#3d7a52;
+  --g-core:#f2a27a;--g-halo:#f7d7bf;--g-crown:#2b201c;--crown:0.85;--g-x:50%;--g-y:100%;--g-size:120%;
+  --hero-fg:#fbf8f1;--hero-muted:#f1e4d8;
+  --font-display:"Schibsted Grotesk";--font-body:"Onest";--font-mono:"JetBrains Mono";
+  --display-weight:650;--display-tracking:-0.045em;--radius:18px;--btn-radius:999px;
+  --accent-ink:color-mix(in oklch,var(--accent) 68%,var(--fg));
+  --accent-soft:color-mix(in oklch,var(--accent) 16%,var(--bg));
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body),system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:300px 1fr;min-height:100vh}
+
+/* ---------- control panel (fixed look) ---------- */
+.panel{position:sticky;top:0;height:100vh;overflow-y:auto;background:#141210;color:#ece8e1;font:13px/1.45 Inter,system-ui,sans-serif;padding:18px 16px 28px;border-right:1px solid #2a2622;z-index:3}
+.panel h1{font:600 15px Inter,system-ui;margin:0 0 2px}
+.panel .sub{color:#9a928a;margin:0 0 14px;font-size:12px}
+.panel h2{font:600 11px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:#9a928a;margin:20px 0 8px}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.preset{all:unset;cursor:pointer;border:1px solid #2e2a25;border-radius:10px;padding:7px;display:flex;flex-direction:column;gap:6px;background:#1a1815}
+.preset:hover{border-color:#5a534b}
+.preset[aria-pressed="true"]{border-color:#ece8e1;box-shadow:0 0 0 1px #ece8e1}
+.preset .sw{height:44px;border-radius:6px}
+.preset b{font-weight:600;font-size:12px}
+.preset small{color:#9a928a;font-size:11px;line-height:1.3}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.row label{flex:1;color:#cbc4bb}
+.row input[type=color]{width:34px;height:26px;border:1px solid #2e2a25;border-radius:6px;background:none;padding:0;cursor:pointer}
+.row select{flex:1.4;background:#1e1b18;color:#ece8e1;border:1px solid #2e2a25;border-radius:6px;padding:5px 6px;font:12px Inter,system-ui}
+.row input[type=range]{flex:1.4}
+.seg{display:flex;background:#1e1b18;border-radius:8px;padding:3px;gap:3px;flex:1.4}
+.seg button{all:unset;flex:1;text-align:center;padding:5px 0;border-radius:6px;cursor:pointer;color:#b3aba2;font-size:12px}
+.seg button[aria-pressed="true"]{background:#ece8e1;color:#141210;font-weight:600}
+.mini{all:unset;cursor:pointer;color:#9a928a;font-size:11px;text-decoration:underline}
+.checks{display:grid;gap:4px}
+.check{display:flex;justify-content:space-between;font-size:12px;color:#cbc4bb}
+.check .v{font:11px "JetBrains Mono",monospace}
+.pass{color:#7fd6a0}.fail{color:#ff9584}
+.actions{display:grid;gap:8px;margin-top:20px}
+.actions button{all:unset;cursor:pointer;text-align:center;padding:9px;border-radius:8px;border:1px solid #2e2a25;font-weight:600}
+.actions button.main{background:#ece8e1;color:#141210;border-color:#ece8e1}
+.note{color:#9a928a;font-size:11.5px;margin-top:12px}
+.toast{position:fixed;left:316px;bottom:16px;background:#141210;color:#ece8e1;font:13px Inter,system-ui;padding:9px 14px;border-radius:8px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:none}
+
+/* ---------- specimen: only theme tokens below ---------- */
+.spec{min-width:0;position:relative}
+.wrap{max-width:1100px;margin:0 auto;padding:0 40px}
+.disp{font-family:var(--font-display),system-ui,sans-serif;font-weight:var(--display-weight);letter-spacing:var(--display-tracking);line-height:1.02}
+.mono{font-family:var(--font-mono),ui-monospace,monospace}
+.eyebrow{font-family:var(--font-mono),ui-monospace,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.label{font:11px var(--font-mono),monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center;margin:0 0 18px}
+.btn{display:inline-flex;align-items:center;gap:8px;font:600 15px var(--font-body),system-ui;border-radius:var(--btn-radius);padding:13px 22px;border:1px solid transparent;cursor:pointer;transition:transform .15s,box-shadow .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn.p{background:var(--primary);color:var(--primary-fg)}
+.btn.s2{background:var(--surface);color:var(--fg);border-color:var(--line)}
+.btn.a{background:var(--accent);color:#fff}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.card.soft{background:var(--surface-2);border-color:transparent}
+
+/* hero: the big radial gradient */
+.hero{position:relative;min-height:max(720px,100vh);display:flex;flex-direction:column;isolation:isolate;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;
+  background:radial-gradient(var(--g-size) 85% at var(--g-x) var(--g-y), var(--bg) 0%, var(--g-halo) 22%, var(--g-core) 48%, color-mix(in oklch,var(--g-core) 55%,var(--g-crown)) 72%, var(--g-crown) 100%)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom, color-mix(in oklch,var(--bg) calc((1 - var(--crown)) * 100%),transparent) 0%, transparent 45%), linear-gradient(to top, var(--bg) 0%, transparent 22%)}
+.grain{position:absolute;inset:0;z-index:-1;opacity:.12;mix-blend-mode:multiply;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
+nav.top{display:flex;align-items:center;justify-content:space-between;padding:20px 40px;color:var(--hero-fg)}
+.logo{display:flex;align-items:center;gap:10px;font:650 19px var(--font-display),system-ui;letter-spacing:-.02em}
+.logo svg{width:24px;height:24px}
+.links{display:flex;gap:32px;font-size:15px;color:var(--hero-muted)}
+.nav-btn{font:600 14px var(--font-body);padding:8px 16px;border-radius:var(--btn-radius);background:color-mix(in oklch,var(--hero-fg) 16%,transparent);color:var(--hero-fg);backdrop-filter:blur(8px)}
+.hero .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 24px 120px;color:var(--hero-fg)}
+.hero h1{font-size:clamp(46px,6.4vw,84px);margin:0 0 26px;max-width:13ch}
+.hero p.lead{font-size:19px;line-height:1.6;color:var(--hero-muted);max-width:36rem;margin:0 0 34px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.hero .btn.hp{background:var(--hero-fg);color:var(--hero-on)}
+.hero .btn.hg{background:color-mix(in oklch,var(--hero-fg) 14%,transparent);color:var(--hero-fg);backdrop-filter:blur(8px)}
+.hero .peek{position:absolute;left:50%;bottom:-30px;transform:translateX(-50%);width:min(820px,88%)}
+.peek .card{box-shadow:0 30px 80px -30px color-mix(in oklch,var(--g-crown) 45%,transparent);padding:20px 22px 34px}
+
+/* light scene sections, each with its own soft glow */
+section.s{position:relative;padding:96px 0;isolation:isolate}
+section.s.glow::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 55% at 50% 45%, color-mix(in oklch,var(--g-halo) 70%,var(--bg)) 0%, transparent 70%)}
+.s h2{font-size:clamp(32px,4vw,52px);text-align:center;margin:0 auto 14px;max-width:18ch}
+.s p.intro{text-align:center;color:var(--muted);font-size:18px;line-height:1.55;max-width:44rem;margin:0 auto 44px}
+
+/* the scroll-scene frame */
+.stage{padding:24px}
+svg.trail{width:100%;height:auto;display:block}
+canvas#threads{width:100%;height:200px;display:block;margin-top:14px}
+.legend{display:flex;gap:18px;justify-content:center;font:12px var(--font-mono),monospace;color:var(--muted);margin-top:12px;flex-wrap:wrap}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.stats{display:flex;justify-content:center;gap:72px;margin-top:56px;flex-wrap:wrap}
+.stat{display:flex;align-items:center;gap:16px}
+.stat .n{font:var(--display-weight) clamp(48px,6vw,80px) var(--font-display),system-ui;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1}
+.stat .n.hot{color:var(--accent-ink)}
+.stat .t{color:var(--muted);font-size:16px;line-height:1.35}
+.stat .t b{color:var(--fg);font-weight:500;display:block}
+.pill{display:inline-block;font-size:14px;background:var(--surface-2);border-radius:999px;padding:7px 14px}
+
+/* three-card row */
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.three .card{padding:20px;min-height:250px;display:flex;flex-direction:column}
+.three .head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;font-weight:500}
+.three .head .tag{white-space:nowrap}
+.three .head .tag{font-size:13px;background:var(--surface);border-radius:999px;padding:5px 11px}
+.three .card:not(.soft) .head .tag{background:var(--fg);color:var(--bg)}
+.dotl::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:8px;vertical-align:middle}
+.dotl.hot::before{background:var(--accent)}
+.three .body{flex:1;display:flex;align-items:center;justify-content:center}
+.three .foot{display:flex;flex-direction:column;gap:2px;margin-top:12px}
+.three .foot .k{font:500 12px var(--font-body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.three .foot .v{font:var(--display-weight) 30px var(--font-display);letter-spacing:-.03em;white-space:nowrap}
+.mtrail{width:100%}
+
+/* chat turn */
+.chat{max-width:760px;margin:0 auto;padding:24px}
+.bubble{margin-left:auto;width:max-content;max-width:80%;background:var(--primary);color:var(--primary-fg);padding:11px 18px;border-radius:22px 22px 6px 22px;font-size:15.5px}
+.steps{display:grid;gap:9px;margin:18px 0}
+.step{display:flex;align-items:center;gap:10px;font-size:14.5px}
+.step .ic{width:24px;height:24px;border-radius:8px;background:var(--surface-2);display:grid;place-items:center;color:var(--muted);font:11px var(--font-mono)}
+.step .meta{color:var(--muted);font-size:13.5px}
+.step .ok{margin-left:auto;color:var(--good);font-weight:700}
+.step.run .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:auto;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.block{padding:18px 18px 14px;margin:6px 0 16px}
+.block h3{margin:0;font:600 16px var(--font-body)}
+.bar{display:grid;grid-template-columns:210px 1fr 52px;gap:12px;align-items:center;font-size:13px;margin:8px 0}
+.bar span:first-child{text-align:right;color:var(--muted);line-height:1.25}
+.bar .track{height:16px}
+.bar .fill{display:block;height:100%;border-radius:999px;background:var(--chart-base);transform-origin:left;animation:grow .8s cubic-bezier(.16,1,.3,1) both}
+.bar.hot .fill{background:var(--accent)}
+.bar .v{font:12px var(--font-mono),monospace}
+@keyframes grow{from{transform:scaleX(0)}}
+.caption{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+.answer{font-size:16px;line-height:1.7}
+.answer mark{background:var(--accent-soft);color:var(--fg);font-weight:600;padding:1px 6px;border-radius:6px}
+.composer{display:flex;align-items:center;gap:10px;margin-top:18px;padding:6px 6px 6px 18px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+.composer span{flex:1;color:var(--muted)}
+.composer .send{width:38px;height:38px;border-radius:50%;background:var(--primary);color:var(--primary-fg);display:grid;place-items:center;font-weight:700}
+
+/* components */
+.comps{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.comps .card{padding:22px}
+.flex{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chip{font-size:14px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 13px;display:inline-flex;align-items:center;gap:8px}
+.chip.hot{background:var(--accent);color:#fff;border-color:transparent;box-shadow:0 0 0 5px var(--accent-soft)}
+.badge{font-size:13px;border-radius:999px;padding:6px 12px;background:var(--fg);color:var(--bg)}
+.input{width:100%;font:15px var(--font-body);padding:12px 16px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);outline:none}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.q{display:flex;justify-content:space-between;padding:13px 4px;border-bottom:1px solid var(--line);font-size:15.5px}
+.q:first-child{border-top:1px solid var(--line)}
+.q span:last-child{color:var(--muted)}
+.type .r{display:grid;grid-template-columns:120px 1fr;gap:20px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.type .r .k{font:11px var(--font-mono),monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+
+@media (max-width:1000px){
+  .app{grid-template-columns:1fr}.panel{position:relative;height:auto}
+  .three,.comps{grid-template-columns:1fr}.wrap{padding:0 20px}.toast{left:16px}.links{display:none}
+  .bar{grid-template-columns:120px 1fr 48px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ================= CONTROLS ================= -->
+  <aside class="panel" aria-label="Theme controls">
+    <h1>Observe theme lab</h1>
+    <p class="sub">A light scene with a big radial gradient. Pick a starting point, then tweak. The link keeps your settings, so you can paste it to me.</p>
+
+    <h2>Starting point</h2>
+    <div class="presets" id="presets"></div>
+
+    <h2>Gradient</h2>
+    <div class="row"><label for="g-core">Core</label><input type="color" id="g-core"></div>
+    <div class="row"><label for="g-halo">Halo</label><input type="color" id="g-halo"></div>
+    <div class="row"><label for="g-crown">Crown (top edge)</label><input type="color" id="g-crown"></div>
+    <div class="row"><label for="crown">Crown strength</label><input type="range" id="crown" min="0" max="1" step="0.05"></div>
+    <div class="row"><label>Light comes from</label><div class="seg" id="g-pos"><button data-y="100%">Below</button><button data-y="50%">Centre</button><button data-y="0%">Above</button></div></div>
+    <div class="row"><label for="g-size">Size</label><input type="range" id="g-size" min="60" max="180" step="5"></div>
+    <div class="row"><label for="grain">Film grain</label><input type="range" id="grain" min="0" max="0.3" step="0.02"></div>
+
+    <h2>Colour</h2>
+    <div class="row"><label for="c-bg">Page</label><input type="color" id="c-bg"></div>
+    <div class="row"><label for="c-fg">Ink</label><input type="color" id="c-fg"></div>
+    <div class="row"><label for="c-accent">Accent (the "leak")</label><input type="color" id="c-accent"></div>
+    <div class="row"><label for="c-chart">Chart bars</label><input type="color" id="c-chart"></div>
+    <button class="mini" id="reset">Reset everything to the preset</button>
+
+    <h2>Type</h2>
+    <div class="row"><label for="f-display">Headings</label><select id="f-display"></select></div>
+    <div class="row"><label for="f-body">Body</label><select id="f-body"></select></div>
+    <div class="row"><label for="f-weight">Heading weight</label><input type="range" id="f-weight" min="400" max="800" step="50"></div>
+
+    <h2>Shape</h2>
+    <div class="row"><label for="radius">Card corners <span id="radius-v"></span></label><input type="range" id="radius" min="0" max="28" step="1"></div>
+    <div class="row"><label>Buttons</label><div class="seg" id="btn-shape"><button data-r="999px">Pill</button><button data-r="10px">Rounded</button><button data-r="0px">Square</button></div></div>
+
+    <h2>Contrast (WCAG AA)</h2>
+    <div class="checks" id="checks"></div>
+
+    <div class="actions">
+      <button class="main" id="copy-link">Copy link to this look</button>
+      <button id="copy-css">Copy CSS variables</button>
+    </div>
+    <p class="note">Every number on the page comes from the simulated Order Management log.</p>
+  </aside>
+
+  <!-- ================= SPECIMEN ================= -->
+  <main class="spec">
+    <header class="hero">
+      <div class="grain" id="grain-layer"></div>
+      <nav class="top">
+        <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h6M3 12h13M3 17h9"/><circle cx="19.5" cy="12" r="2"/></svg>Observe</div>
+        <div class="links"><span>The story</span><span>Companies</span></div>
+        <span class="nav-btn">Try it</span>
+      </nav>
+      <div class="center">
+        <h1 class="disp">See how work really flows through a company</h1>
+        <p class="lead">Every order, invoice and delivery leaves a timestamp. Observe rebuilds the trail with process mining, then answers in plain English: where the money leaks, and what to automate first.</p>
+        <div class="cta"><button class="btn hp">Ask the analyst</button><button class="btn hg">Follow one order ↓</button></div>
+      </div>
+    </header>
+
+    <section class="s glow"><div class="wrap">
+      <p class="label">Scroll scene · one frame</p>
+      <h2 class="disp">One order is a story. Two thousand are a pattern.</h2>
+      <p class="intro">Order 990201 was delivered in 7 days and paid in 50. Process mining rebuilds that trail for every order, and 443 of them look the same.</p>
+      <div class="card stage" style="max-width:900px;margin:0 auto">
+        <svg class="trail" id="trail-scene" viewBox="0 0 520 150"></svg>
+        <canvas id="threads"></canvas>
+        <div class="legend"><span><i style="background:var(--chart-base)"></i>paid without reminders · 1,557</span><span><i style="background:var(--accent)"></i>needed reminders · 443</span><span>1 line = 10 orders</span></div>
+      </div>
+      <div style="text-align:center;margin-top:44px"><span class="pill">Order Management · 2,000 orders · Apr 2023 to Jun 2024</span></div>
+      <div class="stats">
+        <div class="stat"><span class="n">443</span><span class="t"><b>orders</b>chased with reminders</span></div>
+        <div class="stat"><span class="n hot">1.03M</span><span class="t"><b>in order value</b>waiting on payment</span></div>
+      </div>
+    </div></section>
+
+    <section class="s"><div class="wrap">
+      <p class="label">Card row</p>
+      <h2 class="disp">Averages hide the loop.</h2>
+      <p class="intro">The dashboard says 13 days. Following each order says something else.</p>
+      <div class="three">
+        <div class="card soft"><div class="head"><span class="dotl">What a dashboard shows</span><span class="tag">avg.</span></div>
+          <div class="body"><div class="disp" style="font-size:64px;white-space:nowrap">13 d</div></div>
+          <div class="foot"><span class="k">Order to cash</span><span class="v">on target</span></div></div>
+        <div class="card soft"><div class="head"><span class="dotl">1,557 orders</span><span class="tag">no reminder</span></div>
+          <div class="body"><svg class="mtrail" viewBox="0 0 240 40"><line x1="8" y1="20" x2="70" y2="20" stroke="var(--fg)" stroke-width="2.5" stroke-linecap="round"/><circle cx="8" cy="20" r="4" fill="var(--surface)" stroke="var(--fg)" stroke-width="2"/><circle cx="70" cy="20" r="4" fill="var(--surface)" stroke="var(--fg)" stroke-width="2"/></svg></div>
+          <div class="foot"><span class="k">Average</span><span class="v">7 days</span></div></div>
+        <div class="card"><div class="head"><span class="dotl hot">443 orders</span><span class="tag">2 reminders</span></div>
+          <div class="body"><svg class="mtrail" viewBox="0 0 240 40"><line x1="8" y1="20" x2="232" y2="20" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 6"/><circle cx="8" cy="20" r="4" fill="var(--surface)" stroke="var(--fg)" stroke-width="2"/><circle cx="104" cy="20" r="4.5" fill="var(--accent)"/><circle cx="196" cy="20" r="4.5" fill="var(--accent)"/><circle cx="232" cy="20" r="4" fill="var(--surface)" stroke="var(--fg)" stroke-width="2"/></svg></div>
+          <div class="foot"><span class="k">Average</span><span class="v" style="color:var(--accent-ink)">33 days</span></div></div>
+      </div>
+    </div></section>
+
+    <section class="s glow"><div class="wrap">
+      <p class="label">Chat turn</p>
+      <div class="card chat">
+        <div class="bubble">Where are we losing money?</div>
+        <div class="steps">
+          <div class="step"><span class="ic">≡</span>Read the company's schema <span class="meta">11 activities · 21,008 events</span><span class="ok">✓</span></div>
+          <div class="step"><span class="ic">⌁</span>Analysis: where orders wait<span class="ok">✓</span></div>
+          <div class="step run"><span class="ic">$</span>Estimating the cost<span class="dot"></span></div>
+        </div>
+        <div class="card soft block">
+          <h3>Longest waits between steps</h3>
+          <div class="eyebrow" style="margin:3px 0 14px">per order</div>
+          <div id="bars"></div>
+          <div class="caption">Mean wait between consecutive steps, per order.</div>
+        </div>
+        <div class="answer">Orders wait longest between confirmation and the first payment reminder: <mark>about 20 days</mark> across 443 orders. That's the clearest candidate for automated dunning. Labor and cash are separate levers, never added together.</div>
+        <div class="composer"><span>Ask a follow-up…</span><span class="send">↑</span></div>
+      </div>
+    </div></section>
+
+    <section class="s"><div class="wrap">
+      <p class="label">Components</p>
+      <div class="comps">
+        <div class="card">
+          <div class="flex" style="margin-bottom:16px"><button class="btn p">Primary</button><button class="btn s2">Secondary</button><button class="btn a">Accent</button></div>
+          <div class="flex" style="margin-bottom:16px"><span class="chip">Order Management</span><span class="chip hot">● Order to cash</span><span class="badge">1.03M at stake</span></div>
+          <input class="input" placeholder="Click to see the focus ring">
+        </div>
+        <div class="card">
+          <div class="q"><span>Where do orders wait the longest?</span><span>→</span></div>
+          <div class="q"><span>Which steps repeat the most?</span><span>→</span></div>
+          <div class="q"><span>Which deliveries fail, and how often?</span><span>→</span></div>
+        </div>
+      </div>
+      <div class="type" style="margin-top:40px">
+        <div class="r"><span class="k">Display</span><span class="disp" style="font-size:56px">Where the money leaks</span></div>
+        <div class="r"><span class="k">Body</span><span style="font-size:17px;line-height:1.6;max-width:60ch">You ask a plain question; it queries the log, draws the chart and recommends what to automate.</span></div>
+        <div class="r"><span class="k">Data</span><span class="mono" style="font-size:14px">23 May 2023 20:01 · place order · o-990201 · 1,602.99</span></div>
+      </div>
+    </div></section>
+    <div style="height:40px"></div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- presets: all light, all with a big radial gradient ---------- */
+const PRESETS = {
+  dusk:    { name:"Dusk", note:"Dark warm crown, glowing apricot, cream",
+    bg:"#f7f5ee", surface:"#fffdf8", surface2:"#ece9df", fg:"#2a211d", muted:"#6f655e", line:"#e2ddd1", accent:"#ef7d4f", chart:"#cfc6b8", good:"#3d7a52",
+    core:"#f0a57f", halo:"#f8dcc6", crown:"#2b201c", crownK:0.9, y:"100%", size:120, grain:0.12,
+    display:"Schibsted Grotesk", body:"Onest", weight:650, track:"-0.045em", radius:20, btn:"999px" },
+  morning: { name:"Morning", note:"All light: peach sun behind the headline",
+    bg:"#fbf8f2", surface:"#ffffff", surface2:"#f1ece2", fg:"#24201c", muted:"#6a635b", line:"#e7e1d6", accent:"#e8693c", chart:"#d6cdbf", good:"#3d7a52",
+    core:"#f6b48f", halo:"#fbe3d1", crown:"#fbf8f2", crownK:0, y:"50%", size:110, grain:0.06,
+    display:"Inter Tight", body:"Inter", weight:650, track:"-0.045em", radius:20, btn:"999px" },
+  sage:    { name:"Sage", note:"Deep green crown, sage light, terracotta",
+    bg:"#f4f3ec", surface:"#fcfbf6", surface2:"#e6e7dc", fg:"#1f2a22", muted:"#5e675e", line:"#dcded1", accent:"#c9643a", chart:"#b9c2b0", good:"#2f7a4f",
+    core:"#a9c3a2", halo:"#dbe6d2", crown:"#1c2a21", crownK:0.8, y:"100%", size:125, grain:0.1,
+    display:"Fraunces", body:"IBM Plex Sans", weight:550, track:"-0.03em", radius:16, btn:"999px" },
+  harbor:  { name:"Harbor", note:"Navy crown, pale sky, today's orange",
+    bg:"#f5f6f4", surface:"#ffffff", surface2:"#e8ebec", fg:"#18202e", muted:"#5a6371", line:"#dde1e4", accent:"#ee7434", chart:"#c3cbd4", good:"#2f7a5b",
+    core:"#9fbfe0", halo:"#d9e6f1", crown:"#141c2c", crownK:0.85, y:"100%", size:120, grain:0.1,
+    display:"Bricolage Grotesque", body:"Hanken Grotesk", weight:650, track:"-0.04em", radius:16, btn:"999px" },
+  sand:    { name:"Sand", note:"Warm monochrome, one vermilion",
+    bg:"#f6f2ea", surface:"#fffcf6", surface2:"#ebe5d9", fg:"#1c1916", muted:"#6b6359", line:"#e0d9cb", accent:"#d23f20", chart:"#cbc1b0", good:"#3f7a4a",
+    core:"#e4cfae", halo:"#f1e6d3", crown:"#3a2f25", crownK:0.55, y:"100%", size:130, grain:0.14,
+    display:"Instrument Serif", body:"Inter", weight:400, track:"-0.02em", radius:6, btn:"999px" },
+  bloom:   { name:"Bloom", note:"Rose crown, blush light, ink black",
+    bg:"#faf6f3", surface:"#ffffff", surface2:"#f1e8e3", fg:"#221b1d", muted:"#6d6064", line:"#ebdfda", accent:"#e2553f", chart:"#d9c8c2", good:"#3d7a52",
+    core:"#f2a9a0", halo:"#f9ddd6", crown:"#3b1f26", crownK:0.75, y:"100%", size:120, grain:0.1,
+    display:"Geist", body:"Geist", weight:650, track:"-0.05em", radius:22, btn:"999px" },
+};
+const FONTS = { display:["Schibsted Grotesk","Inter Tight","Bricolage Grotesque","Geist","Fraunces","Instrument Serif","Manrope"], body:["Onest","Inter","Hanken Grotesk","IBM Plex Sans","Geist","Manrope"] };
+
+/* ---------- state + URL ---------- */
+const KEYS = ["bg","fg","accent","chart","core","halo","crown","crownK","y","size","grain","display","body","weight","radius","btn"];
+const S = { p:"dusk", ov:{} };
+const $ = id => document.getElementById(id);
+const cur = () => ({...PRESETS[S.p], ...S.ov});
+function readHash(){ const h=new URLSearchParams(location.hash.slice(1)); if(PRESETS[h.get("p")]) S.p=h.get("p");
+  for(const k of KEYS) if(h.has(k)){ let v=h.get(k); if(["bg","fg","accent","chart","core","halo","crown"].includes(k)) v="#"+v; if(["crownK","size","grain","weight","radius"].includes(k)) v=+v; S.ov[k]=v; } }
+function writeHash(){ const h=new URLSearchParams({p:S.p}); for(const [k,v] of Object.entries(S.ov)) h.set(k, typeof v==="string"&&v.startsWith("#")?v.slice(1):v); history.replaceState(null,"","#"+h); }
+
+/* contrast helpers */
+const hex2rgb = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const lin = v => { v/=255; return v<=0.03928? v/12.92 : Math.pow((v+0.055)/1.055,2.4); };
+const lum = c => 0.2126*lin(c[0])+0.7152*lin(c[1])+0.0722*lin(c[2]);
+const ratio = (a,b) => { const x=lum(a)+0.05, y=lum(b)+0.05; return Math.max(x,y)/Math.min(x,y); };
+const mixHex = (a,b,t) => { const A=hex2rgb(a), B=hex2rgb(b); return A.map((v,i)=>Math.round(v+(B[i]-v)*t)); };
+
+function apply(){
+  const t = cur(), R = document.documentElement.style;
+  const set = (k,v) => R.setProperty(k,v);
+  set("--bg",t.bg); set("--surface",t.surface); set("--surface-2",t.surface2); set("--fg",t.fg); set("--muted",t.muted); set("--line",t.line);
+  set("--primary",t.fg); set("--primary-fg",t.bg); set("--accent",t.accent); set("--chart-base",t.chart); set("--good",t.good);
+  set("--g-core",t.core); set("--g-halo",t.halo); set("--g-crown",t.crown); set("--crown",t.crownK); set("--g-y",t.y); set("--g-size",t.size+"%");
+  set("--font-display",`"${t.display}"`); set("--font-body",`"${t.body}"`); set("--display-weight",t.weight); set("--display-tracking",t.track);
+  set("--radius",t.radius+"px"); set("--btn-radius",t.btn);
+  $("grain-layer").style.opacity = t.grain;
+  // hero text: light on a dark crown, ink on a light one. Decided by the colour behind the headline.
+  const behind = t.y==="0%" ? mixHex(t.core, t.crown, 0.5) : mixHex(t.crown, t.core, 1-t.crownK*0.85);
+  const heroLight = ratio(hex2rgb(t.bg), behind) > ratio(hex2rgb(t.fg), behind);
+  set("--hero-fg", heroLight? t.bg : t.fg); set("--hero-on", heroLight? t.fg : t.bg);
+  set("--hero-muted", heroLight? `color-mix(in oklch, ${t.bg} 82%, ${t.core})` : t.muted);
+  // controls
+  document.querySelectorAll(".preset").forEach(b=>b.setAttribute("aria-pressed", b.dataset.p===S.p));
+  for (const [id,k] of [["g-core","core"],["g-halo","halo"],["g-crown","crown"],["c-bg","bg"],["c-fg","fg"],["c-accent","accent"],["c-chart","chart"]]) $(id).value=t[k];
+  $("crown").value=t.crownK; $("g-size").value=t.size; $("grain").value=t.grain;
+  document.querySelectorAll("#g-pos button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.y===t.y));
+  document.querySelectorAll("#btn-shape button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.r===t.btn));
+  $("f-display").value=t.display; $("f-body").value=t.body; $("f-weight").value=t.weight; $("radius").value=t.radius; $("radius-v").textContent=t.radius+"px";
+  writeHash(); checks(t, behind, heroLight);
+  requestAnimationFrame(()=>{ drawTrail($("trail-scene")); drawThreads(); });
+}
+function checks(t, behind, heroLight){
+  const bg=hex2rgb(t.bg);
+  const accentInk = mixHex(t.accent, t.fg, 0.32);
+  const rows=[["Ink on page",ratio(hex2rgb(t.fg),bg),4.5],["Muted text",ratio(hex2rgb(t.muted),bg),4.5],["Accent text (derived)",ratio(accentInk,bg),4.5],
+    ["Hero headline on gradient",ratio(hex2rgb(heroLight?t.bg:t.fg),behind),3],["Accent bar vs page",ratio(hex2rgb(t.accent),bg),3]];
+  $("checks").innerHTML=rows.map(([n,r,min])=>`<div class="check"><span>${n}</span><span class="v ${r>=min?"pass":"fail"}">${r.toFixed(1)}:1 ${r>=min?"✓":"✗"}</span></div>`).join("")+
+    `<div class="note" style="margin-top:6px">Body text needs 4.5:1. Large headlines and bars need 3:1. The hero check is an estimate of the colour behind the headline.</div>`;
+}
+
+/* ---------- controls ---------- */
+for (const [id,P] of Object.entries(PRESETS)){
+  const sw=`background:radial-gradient(130% 90% at 50% ${P.y}, ${P.bg} 0%, ${P.halo} 25%, ${P.core} 52%, ${P.crown} 100%)`;
+  $("presets").insertAdjacentHTML("beforeend",`<button class="preset" data-p="${id}"><span class="sw" style="${sw}"></span><b>${P.name}</b><small>${P.note}</small></button>`);
+}
+$("presets").onclick=e=>{ const b=e.target.closest(".preset"); if(!b) return; S.p=b.dataset.p; S.ov={}; apply(); };
+for (const [id,k] of [["g-core","core"],["g-halo","halo"],["g-crown","crown"],["c-bg","bg"],["c-fg","fg"],["c-accent","accent"],["c-chart","chart"]]) $(id).oninput=e=>{ S.ov[k]=e.target.value; apply(); };
+for (const [id,k] of [["crown","crownK"],["g-size","size"],["grain","grain"],["f-weight","weight"],["radius","radius"]]) $(id).oninput=e=>{ S.ov[k]=+e.target.value; apply(); };
+$("g-pos").onclick=e=>{ const b=e.target.closest("button"); if(b){ S.ov.y=b.dataset.y; apply(); } };
+$("btn-shape").onclick=e=>{ const b=e.target.closest("button"); if(b){ S.ov.btn=b.dataset.r; apply(); } };
+$("f-display").innerHTML=FONTS.display.map(f=>`<option>${f}</option>`).join(""); $("f-display").onchange=e=>{ S.ov.display=e.target.value; apply(); };
+$("f-body").innerHTML=FONTS.body.map(f=>`<option>${f}</option>`).join(""); $("f-body").onchange=e=>{ S.ov.body=e.target.value; apply(); };
+$("reset").onclick=()=>{ S.ov={}; apply(); };
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("on"),1700); }
+async function copy(x,m){ try{ await navigator.clipboard.writeText(x); toast(m); }catch{ prompt("Copy this:",x); } }
+$("copy-link").onclick=()=>copy(location.href,"Link copied. Paste it to me in chat.");
+$("copy-css").onclick=()=>{ const t=cur(); copy(`/* Observe theme: ${PRESETS[S.p].name} */\n:root {\n  --bg: ${t.bg};\n  --surface: ${t.surface};\n  --surface-2: ${t.surface2};\n  --fg: ${t.fg};\n  --muted: ${t.muted};\n  --line: ${t.line};\n  --accent: ${t.accent};\n  --chart-base: ${t.chart};\n  --gradient-core: ${t.core};\n  --gradient-halo: ${t.halo};\n  --gradient-crown: ${t.crown};\n  --crown-strength: ${t.crownK};\n  --gradient-origin-y: ${t.y};\n  --gradient-size: ${t.size}%;\n  --font-display: "${t.display}";\n  --font-body: "${t.body}";\n  --display-weight: ${t.weight};\n  --radius: ${t.radius}px;\n  --button-radius: ${t.btn};\n}`,"CSS variables copied."); };
+
+/* ---------- order 990201's trail (real timestamps) ---------- */
+const EV=[["placed","23 May",0],["confirm order","24 May",0.71],["pick item","26 May",2.47],["create package","29 May",5.76],["send package","30 May",6.44],["failed delivery","30 May",6.63,1],["delivered","30 May",6.71],["payment reminder","13 Jun",20.71,1],["payment reminder","3 Jul",40.71,1],["paid","12 Jul",49.72]];
+function drawTrail(svg){
+  const X=d=>18+(d/50)*484, Y=74, mono="var(--font-mono),monospace", body="var(--font-body),sans-serif";
+  let h=`<line x1="${X(0)}" y1="${Y}" x2="${X(6.71)}" y2="${Y}" stroke="var(--fg)" stroke-width="2.5" stroke-linecap="round"/>`;
+  h+=`<line x1="${X(6.71)}" y1="${Y}" x2="${X(49.72)}" y2="${Y}" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 7"/>`;
+  h+=`<path d="M${X(0)} ${Y-24} v-4 H${X(6.71)} v4" stroke="var(--muted)" fill="none"/><text x="${X(0)}" y="${Y-34}" text-anchor="start" font-family="${mono}" font-size="10" fill="var(--muted)">7 events in week 1</text>`;
+  h+=`<text x="${X(28)}" y="${Y-14}" text-anchor="middle" font-family="${mono}" font-size="10.5" fill="var(--accent-ink)">49 days from confirmed to paid</text>`;
+  EV.forEach((e,i)=>{ const x=X(e[2]), w=e[3];
+    h+=`<circle cx="${x}" cy="${Y}" r="${w?4.5:4}" fill="${w?"var(--accent)":"var(--surface)"}" stroke="${w?"var(--accent)":"var(--fg)"}" stroke-width="2"/>`;
+    if(i===0||i>=7){ const a=i===0?"start":i===9?"end":"middle"; h+=`<text x="${x}" y="${Y+26}" text-anchor="${a}" font-family="${body}" font-size="12" fill="var(--fg)">${e[0]}</text><text x="${x}" y="${Y+41}" text-anchor="${a}" font-family="${mono}" font-size="10" fill="var(--muted)">${e[1]}</text>`; } });
+  svg.innerHTML=h;
+}
+/* ---------- every 10th real order as a thread ---------- */
+let ORD=null;
+fetch("orders.json").then(r=>r.json()).then(j=>{ ORD=j.orders.filter((_,i)=>i%10===0).sort((a,b)=>(a[1]>0)-(b[1]>0)||a[0]-b[0]); drawThreads(); }).catch(()=>{});
+function drawThreads(){
+  const cv=$("threads"); if(!ORD) return; const cs=getComputedStyle(document.documentElement);
+  const dpr=devicePixelRatio||1, w=cv.clientWidth, h=cv.clientHeight; cv.width=w*dpr; cv.height=h*dpr;
+  const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0);
+  const maxD=60, rowH=(h-16)/ORD.length;
+  ORD.forEach((o,k)=>{ const y=k*rowH+rowH/2; g.strokeStyle=o[1]?cs.getPropertyValue("--accent"):cs.getPropertyValue("--chart-base"); g.lineWidth=Math.max(.6,rowH*.62); g.lineCap="round";
+    g.beginPath(); g.moveTo(3,y); g.lineTo(3+Math.min(o[0],maxD)/maxD*(w-6),y); g.stroke(); });
+  g.fillStyle=cs.getPropertyValue("--muted"); g.font=`10px ${cs.getPropertyValue("--font-mono")},monospace`;
+  [0,7,14,30,45,60].forEach(d=>g.fillText(d+" d", Math.min(3+d/maxD*(w-6), w-26), h-2));
+}
+addEventListener("resize", drawThreads);
+const BARS=[["confirm order → payment reminder",20,1],["payment reminder → payment reminder",20,1],["confirm order → pay order",6.11],["payment reminder → pay order",5.99],["place order → confirm order",1.21]];
+$("bars").innerHTML=BARS.map(([k,v,hot],i)=>`<div class="bar${hot?" hot":""}"><span>${k}</span><span class="track"><span class="fill" style="width:${v/20*100}%;animation-delay:${i*60}ms"></span></span><span class="v">${v.toFixed(1)} d</span></div>`).join("");
+
+readHash(); apply();
+document.fonts && document.fonts.ready.then(()=>{ drawTrail($("trail-scene")); drawThreads(); });
+</script>
+</body>
+</html>

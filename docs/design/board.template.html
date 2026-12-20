@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observe: story and visual system board</title>
+<style>
+:root{
+  --ink:oklch(0.17 0.03 265);--ink-2:oklch(0.22 0.035 265);--ink-3:oklch(0.28 0.035 265);
+  --paper:oklch(0.975 0.008 85);--card:oklch(0.995 0.004 85);
+  --fg:#f1eee9;--muted:#a4abb8;--line:oklch(1 0 0 / 0.09);
+  --trace:oklch(0.80 0.13 200);--ember:oklch(0.70 0.19 40);--brass:oklch(0.83 0.13 85);--iris:oklch(0.70 0.15 295);
+  --trace-ink:oklch(0.50 0.09 215);--ember-ink:oklch(0.53 0.17 38);--brass-ink:oklch(0.52 0.10 75);--iris-ink:oklch(0.50 0.17 295);
+  --dur-quick:200ms;--dur-base:320ms;--dur-story:700ms;--dur-scene:1200ms;
+  --ease-out:cubic-bezier(0.16,1,0.3,1);--ease-io:cubic-bezier(0.65,0,0.35,1);--ease-spring:cubic-bezier(0.34,1.56,0.64,1);
+  --mono:ui-monospace,"JetBrains Mono",SFMono-Regular,Menlo,monospace;
+  --sans:"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--fg);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--trace)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+header.top{padding:56px 0 24px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(34px,5vw,56px);line-height:1.02;letter-spacing:-.035em;margin:12px 0 12px;font-weight:650}
+h2{font-size:26px;letter-spacing:-.02em;margin:0 0 6px;font-weight:650}
+p.lead{color:var(--muted);max-width:62ch;font-size:18px;line-height:1.55;margin:0}
+section.block{padding:48px 0;border-top:1px solid var(--line)}
+.sub{color:var(--muted);margin:0 0 24px;max-width:70ch;line-height:1.5}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+nav.toc a{font-family:var(--mono);font-size:12px;text-decoration:none;color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+nav.toc a:hover{border-color:var(--trace)}
+
+/* ---------- story stage ---------- */
+.stage{position:relative;height:min(78vh,640px);border-radius:20px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,var(--ink-2),var(--ink) 70%);border:1px solid var(--line);user-select:none}
+.bars{position:absolute;top:14px;left:16px;right:16px;display:flex;gap:6px;z-index:5}
+.bars i{flex:1;height:3px;border-radius:3px;background:oklch(1 0 0 / .14);overflow:hidden}
+.bars i b{display:block;height:100%;width:0;background:var(--fg)}
+.stage .skip{position:absolute;top:28px;right:16px;z-index:6;font:500 13px var(--sans);color:var(--muted);background:none;border:0;cursor:pointer;padding:8px}
+.stage .skip:hover{color:var(--fg)}
+.ctrls{position:absolute;bottom:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;z-index:6}
+.ctrls button{font:500 13px var(--sans);color:var(--fg);background:oklch(1 0 0 / .06);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+.ctrls button:hover{border-color:var(--trace)}
+.ctrls .hint{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.chapter{position:absolute;inset:0;padding:64px 40px 72px;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity var(--dur-quick) linear}
+.chapter.on{opacity:1;pointer-events:auto;transition:opacity var(--dur-story) var(--ease-out)}
+.chapter .kick{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.chapter h3{font-size:clamp(26px,4vw,46px);line-height:1.05;letter-spacing:-.03em;margin:10px 0 8px;max-width:18ch;font-weight:650}
+.chapter p.s{color:var(--muted);max-width:52ch;margin:0;font-size:16px;line-height:1.5}
+.chapter .viz{flex:1;position:relative;margin-top:16px}
+.enter{opacity:0;transform:translateY(14px)}
+.chapter.on .enter{opacity:1;transform:none;transition:opacity var(--dur-story) var(--ease-out),transform var(--dur-story) var(--ease-out)}
+.chapter.on .d1{transition-delay:.12s}.chapter.on .d2{transition-delay:.3s}.chapter.on .d3{transition-delay:.55s}
+em.e{font-style:normal;color:var(--ember)} em.t{font-style:normal;color:var(--trace)} em.b{font-style:normal;color:var(--brass)} em.i{font-style:normal;color:var(--iris)}
+
+/* ch0 */
+.c0 .viz{display:grid;place-items:center}
+.dot{position:relative;width:12px;height:12px;border-radius:50%;background:var(--trace);box-shadow:0 0 24px var(--trace)}
+.dot::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--trace);animation:ping 1.8s var(--ease-out) infinite}
+@keyframes ping{0%{transform:scale(1);opacity:.9}100%{transform:scale(4.5);opacity:0}}
+.typed{font-family:var(--mono);font-size:15px;margin-top:22px;color:var(--fg);white-space:nowrap;overflow:hidden;border-right:2px solid var(--trace);width:0}
+.chapter.on .typed{animation:type 2.2s steps(44) .6s forwards,caret .8s step-end infinite}
+@keyframes type{to{width:44ch}} @keyframes caret{50%{border-color:transparent}}
+
+/* ch1 timeline */
+svg.tl{width:100%;height:100%;overflow:visible}
+.tl .axis{stroke:oklch(1 0 0 / .12);stroke-width:1}
+.tl .thread{stroke:var(--trace);stroke-width:2.5;fill:none;stroke-linecap:round}
+.tl .gap{stroke:var(--ember);stroke-width:4;fill:none;stroke-linecap:round;filter:drop-shadow(0 0 8px var(--ember))}
+.tl .ev circle{fill:var(--ink);stroke:var(--trace);stroke-width:2}
+.tl .ev.warn circle{stroke:var(--ember);fill:var(--ember)}
+.tl .ev text{fill:var(--fg);font:12px var(--sans)}
+.tl .ev text.ts{fill:var(--muted);font:10.5px var(--mono)}
+.tl .ev{opacity:0}
+.tl .big{font:650 26px var(--sans);fill:var(--fg)}
+
+/* ch2 silos */
+.silos{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;height:100%}
+.silo{border:1px solid var(--line);border-radius:14px;padding:16px;background:oklch(1 0 0 / .02);display:flex;flex-direction:column;gap:8px}
+.silo h4{margin:0 0 4px;font:600 14px var(--sans)}
+.chip{font:12px var(--sans);border:1px solid oklch(1 0 0 / .14);border-radius:8px;padding:6px 9px;display:flex;justify-content:space-between;gap:8px;background:var(--ink-2)}
+.chip span{font-family:var(--mono);color:var(--muted);font-size:10.5px}
+.ok{margin-top:auto;font:12px var(--mono);color:oklch(0.78 0.14 155)}
+.chapter.on .silo{animation:drop var(--dur-story) var(--ease-spring) both}
+.chapter.on .silo:nth-child(2){animation-delay:.12s}.chapter.on .silo:nth-child(3){animation-delay:.24s}
+@keyframes drop{from{opacity:0;transform:translateY(-24px) scale(.97)}}
+
+/* ch3 + ch4 threads */
+canvas.threads{position:absolute;inset:0;width:100%;height:100%}
+.legend{position:absolute;right:0;top:-22px;font:12px var(--mono);color:var(--muted);display:flex;gap:16px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.split{display:grid;grid-template-columns:minmax(0,15rem) 1fr;gap:24px;height:100%}
+.bi{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--ink-2);align-self:start}
+.bi .k{font:12px var(--mono);color:var(--muted)}
+.bi .v{font:650 44px var(--sans);letter-spacing:-.03em;margin-top:6px}
+.bi .ok{margin-top:6px}
+.right{position:relative}
+
+/* ch5 counters */
+.counters{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-content:center;height:100%}
+.ct{border-top:2px solid currentColor;padding-top:14px}
+.ct .n{font:650 clamp(30px,4.4vw,52px) var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ct .l{font-size:14px;color:var(--muted);margin-top:4px;line-height:1.4}
+.note{font:12px var(--mono);color:var(--muted);margin-top:18px}
+.c5 .viz{padding-bottom:44px}
+
+/* ch6 analyst */
+.analyst{display:grid;grid-template-columns:1fr 1fr;gap:24px;height:100%;align-items:center}
+.composer{border:1px solid var(--line);border-radius:14px;background:var(--ink-2);padding:14px 16px;font-size:16px;min-height:52px;display:flex;align-items:center;gap:10px}
+.composer .q{border-right:2px solid var(--iris);padding-right:2px;white-space:nowrap;overflow:hidden}
+.steps{position:relative;padding-left:26px;display:flex;flex-direction:column;gap:14px}
+.steps::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--iris);transform-origin:top;transform:scaleY(0)}
+.chapter.on .steps::before{transform:scaleY(1);transition:transform 2.4s var(--ease-io) .3s}
+.step{position:relative;font-size:14px;opacity:0;transform:translateX(-6px)}
+.step::before{content:"";position:absolute;left:-23px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--ink);border:2px solid var(--iris)}
+.step span{font-family:var(--mono);font-size:11px;color:var(--muted);display:block}
+.chapter.on .step{opacity:1;transform:none;transition:all var(--dur-base) var(--ease-out)}
+.chapter.on .step:nth-child(1){transition-delay:.5s}.chapter.on .step:nth-child(2){transition-delay:1.1s}.chapter.on .step:nth-child(3){transition-delay:1.7s}.chapter.on .step:nth-child(4){transition-delay:2.3s}
+.cta{margin-top:18px;display:inline-flex;align-items:center;gap:8px;font:600 15px var(--sans);color:var(--ink);background:var(--fg);border-radius:10px;padding:12px 18px;border:0;cursor:pointer}
+.mascot{width:64px;height:64px}
+
+/* ---------- palette ---------- */
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.sw{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--ink-2)}
+.sw .c{height:88px;display:flex;align-items:flex-end;padding:10px;font:650 18px var(--sans)}
+.sw .m{padding:10px 12px;font-size:13px;line-height:1.45}
+.sw .m code{font-family:var(--mono);font-size:11px;color:var(--muted);display:block}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+.panel{border-radius:16px;padding:22px;border:1px solid var(--line)}
+.panel.light{background:var(--paper);color:#111826}
+.panel.dark{background:var(--ink-2)}
+.panel h4{margin:0 0 10px;font:650 18px var(--sans)}
+.panel p{margin:6px 0;font-size:15px;line-height:1.5}
+.panel.light .mu{color:#535b69}.panel.dark .mu{color:var(--muted)}
+.tag{display:inline-block;font:600 11px var(--mono);border-radius:999px;padding:3px 8px;margin-right:6px}
+
+/* ---------- motifs ---------- */
+.motifs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.mo{border:1px solid var(--line);border-radius:14px;background:var(--ink-2);padding:16px;min-height:190px;display:flex;flex-direction:column}
+.mo h4{margin:0;font:600 15px var(--sans)} .mo p{margin:4px 0 0;font-size:12.5px;color:var(--muted);line-height:1.4}
+.mo .demo{flex:1;display:grid;place-items:center;min-height:90px}
+.mo button{align-self:flex-start;font:500 12px var(--sans);color:var(--fg);background:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer}
+.mo .thr{width:150px;height:40px}.mo .thr path{stroke:var(--trace);stroke-width:3;fill:none;stroke-linecap:round;stroke-dasharray:200;stroke-dashoffset:200}
+.mo.play .thr path{animation:draw 1.2s var(--ease-io) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.stall{width:160px;height:6px;border-radius:3px;background:var(--trace);transform-origin:left;position:relative}
+.mo.play .stall{animation:stall 1.6s var(--ease-io) forwards}
+@keyframes stall{0%{transform:scaleX(.35);background:var(--trace)}60%{background:var(--trace)}100%{transform:scaleX(1);background:var(--ember);box-shadow:0 0 14px var(--ember)}}
+.cnt{font:650 34px var(--sans);color:var(--brass);font-variant-numeric:tabular-nums}
+.grow{display:flex;align-items:flex-end;gap:8px;height:80px}
+.grow i{width:20px;border-radius:4px 4px 0 0;background:var(--trace);transform-origin:bottom;transform:scaleY(0)}
+.mo.play .grow i{animation:grow var(--dur-story) var(--ease-out) forwards}
+.grow i:nth-child(2){animation-delay:60ms!important}.grow i:nth-child(3){animation-delay:120ms!important}.grow i:nth-child(4){animation-delay:180ms!important;background:var(--ember)!important}.grow i:nth-child(5){animation-delay:240ms!important}
+@keyframes grow{to{transform:scaleY(1)}}
+.tok{width:100%;border-collapse:collapse;font-size:13px;margin-top:20px}
+.tok td,.tok th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+.tok th{color:var(--muted);font-weight:500}
+.tok code{font-family:var(--mono);font-size:12px}
+.rail{position:relative;height:8px;background:oklch(1 0 0 / .06);border-radius:4px;overflow:hidden;width:220px}
+.rail b{position:absolute;inset:0 auto 0 0;width:28px;border-radius:4px;background:var(--trace)}
+tr:hover .rail b{animation:slide 1.1s infinite alternate}
+@keyframes slide{to{transform:translateX(192px)}}
+
+/* ---------- diagrams ---------- */
+.dia{background:var(--card);color:#111826;border-radius:16px;padding:20px;margin:0 0 20px;overflow-x:auto}
+.dia h4{margin:0 0 8px;font:650 16px var(--sans)}
+.dia pre.mermaid{margin:0;display:flex;justify-content:center}
+.dia .err{font:12px var(--mono);color:var(--ember-ink);white-space:pre-wrap}
+
+@media (max-width:720px){
+  .chapter{padding:60px 18px 70px}
+  .silos,.counters,.analyst,.split{grid-template-columns:1fr}
+  .pair{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Observe · design board · proposal, 2026-12-20</div>
+    <h1>The company is dark<br>until you <em class="t" style="font-style:normal">trace</em> it.</h1>
+    <p class="lead">A clickable sketch of the first-visit story, the "Lantern" palette and the motion system. The spec is <a href="UX_STORY.md">UX_STORY.md</a>. Every number below comes from the real simulated Order Management log.</p>
+    <nav class="toc"><a href="#story">1 · Story stage</a><a href="#palette">2 · Palette</a><a href="#motion">3 · Motion</a><a href="#diagrams">4 · Journey diagrams</a></nav>
+  </header>
+
+  <!-- ================= STORY ================= -->
+  <section class="block" id="story">
+    <h2>1 · The story stage</h2>
+    <p class="sub">Seven chapters, autoplay, and nothing to scroll. Wheel, arrow keys, space or a tap moves one chapter. Hover pauses it. This is a rough sketch for judging pacing and meaning. The real build gets the camera moves and canvas threads.</p>
+    <div class="stage" id="stage" tabindex="0" aria-roledescription="story" aria-label="Observe story">
+      <div class="bars" id="bars"></div>
+      <button class="skip" id="skip">Skip to the demo →</button>
+
+      <!-- 0 -->
+      <article class="chapter c0" data-dur="7000">
+        <div class="kick enter">Observe</div>
+        <h3 class="enter d1">Every company is a story nobody has read.</h3>
+        <div class="viz"><div style="display:flex;flex-direction:column;align-items:center"><div class="dot"></div><div class="typed">Tue 23 May 2023 · 20:01 · order placed</div></div></div>
+      </article>
+
+      <!-- 1 -->
+      <article class="chapter c1" data-dur="11000">
+        <div class="kick enter">01 · The event log</div>
+        <h3 class="enter d1">Every click leaves a trace.</h3>
+        <p class="s enter d2">Order 990201: three items, one package. Ten timestamped events, spread across the systems the company runs on.</p>
+        <div class="viz"><svg class="tl" id="tl" viewBox="0 0 1000 220" preserveAspectRatio="xMidYMid meet"></svg></div>
+      </article>
+
+      <!-- 2 -->
+      <article class="chapter c2" data-dur="9000">
+        <div class="kick enter">02 · The problem</div>
+        <h3 class="enter d1">But the trail is scattered.</h3>
+        <p class="s enter d2">Each system sees its own slice, and each says it is fine. No single one holds both ends of the 49 days.</p>
+        <div class="viz"><div class="silos">
+          <div class="silo"><h4>ERP · sales &amp; billing</h4><div class="chip">place order<span>23 May</span></div><div class="chip">confirm order<span>24 May</span></div><div class="chip">pay order<span>12 Jul</span></div><div class="ok">● avg. order-to-cash 13 d</div></div>
+          <div class="silo"><h4>Warehouse</h4><div class="chip">pick item<span>26 May</span></div><div class="chip">create package<span>29 May</span></div><div class="chip">send package<span>30 May</span></div><div class="ok">● 100% shipped</div></div>
+          <div class="silo"><h4>Carrier &amp; CRM</h4><div class="chip">failed delivery<span>30 May</span></div><div class="chip">package delivered<span>30 May</span></div><div class="chip">payment reminder ×2<span>Jun–Jul</span></div><div class="ok">● 100% delivered</div></div>
+        </div></div>
+      </article>
+
+      <!-- 3 -->
+      <article class="chapter c3" data-dur="11000">
+        <div class="kick enter">03 · Process mining</div>
+        <h3 class="enter d1">Process mining stitches it back together.</h3>
+        <p class="s enter d2">It joins the events back up by order, item and package, then replays every case. Here is each of the 2,000 orders as one thread.</p>
+        <div class="viz"><canvas class="threads" id="cv3"></canvas>
+          <div class="legend"><span>1 line = 5 orders</span><span><i style="background:var(--trace)"></i>paid without reminders · 1,557</span><span><i style="background:var(--ember)"></i>needed reminders · 443</span></div></div>
+      </article>
+
+      <!-- 4 -->
+      <article class="chapter c4" data-dur="10000">
+        <div class="kick enter">04 · Why process mining</div>
+        <h3 class="enter d1">Dashboards count. Process mining follows.</h3>
+        <p class="s enter d2">The average looks healthy. Following every order shows two different companies hiding inside it.</p>
+        <div class="viz"><div class="split">
+          <div class="bi enter d2"><div class="k">BI dashboard</div><div class="v">13 d</div><div class="k">avg. order-to-cash</div><div class="ok">● on target</div></div>
+          <div class="right"><canvas class="threads" id="cv4"></canvas>
+            <div class="legend"><span><i style="background:var(--trace)"></i>1,557 orders · 7 d avg</span><span><i style="background:var(--ember)"></i>443 orders · 33 d avg</span></div></div>
+        </div></div>
+      </article>
+
+      <!-- 5 -->
+      <article class="chapter c5" data-dur="9000">
+        <div class="kick enter">05 · The leak</div>
+        <h3 class="enter d1">Then you can put a price on it.</h3>
+        <div class="viz"><div class="counters">
+          <div class="ct" style="color:var(--fg)"><div class="n" data-to="443">0</div><div class="l">orders chased with payment reminders</div></div>
+          <div class="ct" style="color:var(--brass)"><div class="n" data-to="1032816">0</div><div class="l">currency units of order value sitting in those orders</div></div>
+          <div class="ct" style="color:var(--trace)"><div class="n" data-to="1846" data-pre="≈ ">0</div><div class="l">labor a year to automate the reminders (est.)</div></div>
+        </div><div class="note enter d3">Labor and cash are separate levers, never added together. Simulated company, real log.</div></div>
+      </article>
+
+      <!-- 6 -->
+      <article class="chapter c6" data-dur="12000">
+        <div class="kick enter">06 · Your analyst</div>
+        <h3 class="enter d1">Now just ask.</h3>
+        <p class="s enter d2">Observe does all of this for you. Ask in plain English and it queries the log, runs the process mining and comes back with a chart, a number and what to automate first.</p>
+        <div class="viz"><div class="analyst">
+          <div>
+            <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
+              <svg class="mascot" viewBox="0 0 56 56"><rect width="56" height="56" rx="12" fill="oklch(0.27 0.055 262)"/><circle cx="20.5" cy="21" r="5.5" fill="#fff"/><circle cx="35.5" cy="21" r="5.5" fill="#fff"/><circle cx="20.5" cy="21" r="2.2" fill="oklch(0.27 0.055 262)"/><circle cx="35.5" cy="21" r="2.2" fill="oklch(0.27 0.055 262)"/><rect x="15" y="32" width="9" height="2.8" rx="1.4" fill="#efe9dd"/><rect x="15" y="37" width="22" height="2.8" rx="1.4" fill="var(--iris)"/><rect x="15" y="42" width="14" height="2.8" rx="1.4" fill="#efe9dd"/></svg>
+              <div class="eyebrow" style="color:var(--iris)">● analysing</div>
+            </div>
+            <div class="composer"><span class="q" id="q"></span></div>
+            <button class="cta" id="cta">Open a case file →</button>
+          </div>
+          <div class="steps">
+            <div class="step">Read the company's schema<span>11 activities · 21,008 events</span></div>
+            <div class="step">Queried the log<span>money summed per distinct order</span></div>
+            <div class="step">Analysis: where cases wait<span>confirm order → payment reminder · 20.0 d</span></div>
+            <div class="step">Estimated the cost<span>labor and cash kept separate</span></div>
+          </div>
+        </div></div>
+      </article>
+
+      <div class="ctrls"><button id="prev">← Back</button><span class="hint" id="hint">space · arrows · wheel · hover pauses</span><button id="next">Next →</button></div>
+    </div>
+  </section>
+
+  <!-- ================= PALETTE ================= -->
+  <section class="block" id="palette">
+    <h2>2 · Palette "Lantern": ink and four lights</h2>
+    <p class="sub">One meaning per colour, in the story and in the app. On dark surfaces we use the bright light. On paper we use its "-ink" shade, which passes WCAG AA for text.</p>
+    <div class="pal">
+      <div class="sw"><div class="c" style="background:var(--ink);border-bottom:1px solid var(--line)">Ink</div><div class="m">The unknown company. Story stage, dark mode.<code>oklch(0.17 0.03 265) · #090f1c</code></div></div>
+      <div class="sw"><div class="c" style="background:var(--paper);color:#111826">Paper</div><div class="m">The default light background, warm.<code>oklch(0.975 0.008 85) · #f9f6f1</code></div></div>
+      <div class="sw"><div class="c" style="background:var(--trace);color:var(--ink)">Trace</div><div class="m">The flow being followed. Links, focus, labor.<code>#28d6df · ink #007187 · 10.8 / 5.3 : 1</code></div></div>
+      <div class="sw"><div class="c" style="background:var(--ember);color:var(--ink)">Ember</div><div class="m">Waits, loops, leaks. Only where something is wrong.<code>#fc6b33 · ink #b83b07 · 6.7 / 5.3 : 1</code></div></div>
+      <div class="sw"><div class="c" style="background:var(--brass);color:var(--ink)">Brass</div><div class="m">Money and cash at stake.<code>#eec05b · ink #8a5f18 · 11.3 / 5.2 : 1</code></div></div>
+      <div class="sw"><div class="c" style="background:var(--iris);color:var(--ink)">Iris</div><div class="m">The AI is working. Tool thread, thinking mascot.<code>#a689f1 · ink #6d47b8 · 6.8 / 6.0 : 1</code></div></div>
+    </div>
+    <div class="pair">
+      <div class="panel light">
+        <h4>Order Management · case file</h4>
+        <p><span class="tag" style="background:oklch(0.95 0.03 295);color:var(--iris-ink)">● analysing</span><span class="tag" style="background:oklch(0.95 0.04 50);color:var(--ember-ink)">leak</span></p>
+        <p>Orders wait <b style="color:var(--ember-ink)">about 20 days</b> between confirmation and the first reminder. <b style="color:var(--brass-ink)">1,032,816</b> of order value sits in the 443 chased orders. Automating the reminders would save <b style="color:var(--trace-ink)">≈ 1,846 / year</b> of labor.</p>
+        <p class="mu">Light mode: paper, ink text, "-ink" accents.</p>
+      </div>
+      <div class="panel dark">
+        <h4>Order Management · case file</h4>
+        <p><span class="tag" style="background:oklch(0.70 0.15 295 / .16);color:var(--iris)">● analysing</span><span class="tag" style="background:oklch(0.70 0.19 40 / .16);color:var(--ember)">leak</span></p>
+        <p>Orders wait <b style="color:var(--ember)">about 20 days</b> between confirmation and the first reminder. <b style="color:var(--brass)">1,032,816</b> of order value sits in the 443 chased orders. Automating the reminders would save <b style="color:var(--trace)">≈ 1,846 / year</b> of labor.</p>
+        <p class="mu">Dark mode and the story stage: ink, bright lights.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MOTION ================= -->
+  <section class="block" id="motion">
+    <h2>3 · Five motion motifs</h2>
+    <p class="sub">The same five moves everywhere: the story teaches them, the app reuses them. Click a card to replay it.</p>
+    <div class="motifs">
+      <div class="mo"><h4>Event pulse</h4><p>An event happened, or a tool step started.</p><div class="demo"><div class="dot"></div></div></div>
+      <div class="mo play" data-replay><h4>The thread</h4><p>The trace draws itself. The agent's steps sit on a thread too.</p><div class="demo"><svg class="thr" viewBox="0 0 150 40"><path d="M4 30 C 40 30, 50 10, 80 10 S 120 26, 146 14"/></svg></div><button>Replay</button></div>
+      <div class="mo play" data-replay><h4>The stall</h4><p>A gap stretches and warms from trace to ember: the leak.</p><div class="demo"><div class="stall"></div></div><button>Replay</button></div>
+      <div class="mo play" data-replay data-count><h4>Count-up</h4><p>Numbers roll in with tabular figures.</p><div class="demo"><div class="cnt" data-to="1032816">0</div></div><button>Replay</button></div>
+      <div class="mo play" data-replay><h4>Grow from baseline</h4><p>Bars grow once, staggered 60 ms.</p><div class="demo"><div class="grow"><i style="height:40%"></i><i style="height:65%"></i><i style="height:52%"></i><i style="height:100%"></i><i style="height:30%"></i></div></div><button>Replay</button></div>
+    </div>
+    <table class="tok">
+      <tr><th>Token</th><th>Value</th><th>Use</th><th>Feel (hover the row)</th></tr>
+      <tr><td><code>--dur-quick</code></td><td><code>200ms · ease-out</code></td><td>chips, toggles, chapter exits</td><td><div class="rail"><b style="animation-duration:.2s"></b></div></td></tr>
+      <tr><td><code>--dur-base</code></td><td><code>320ms · ease-out</code></td><td>cards, panels, tool steps</td><td><div class="rail"><b style="animation-duration:.32s"></b></div></td></tr>
+      <tr><td><code>--dur-story</code></td><td><code>700ms · ease-out</code></td><td>story elements, counters</td><td><div class="rail"><b style="animation-duration:.7s"></b></div></td></tr>
+      <tr><td><code>--dur-scene</code></td><td><code>1200ms · ease-in-out</code></td><td>camera moves between chapters</td><td><div class="rail"><b style="animation-duration:1.2s;animation-timing-function:cubic-bezier(0.65,0,0.35,1)"></b></div></td></tr>
+      <tr><td><code>--ease-spring</code></td><td><code>cubic-bezier(.34,1.56,.64,1)</code></td><td>event chips landing</td><td><div class="rail"><b style="animation-duration:.7s;animation-timing-function:cubic-bezier(0.34,1.56,0.64,1)"></b></div></td></tr>
+    </table>
+  </section>
+
+  <!-- ================= DIAGRAMS ================= -->
+  <section class="block" id="diagrams">
+    <h2>4 · Journey diagrams</h2>
+    <p class="sub">These are rendered from the Mermaid blocks in UX_STORY.md, with Mermaid loaded from jsDelivr. If they don't render (for example offline), the source is in the doc.</p>
+    <!--DIAGRAMS-->
+  </section>
+  <p class="eyebrow" style="padding:24px 0 64px">Simulated company, real log · Order Management, Knopp &amp; van der Aalst, RWTH Aachen (CC BY 4.0)</p>
+</div>
+
+<script>
+/* ---------- deterministic pseudo-random for the thread sketch ---------- */
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* Order-to-cash durations: 1,557 normal (mean ~7.3 d) and 443 with reminders (mean ~32.7 d). Illustrative distribution with the real counts and means; the build bakes the real per-order values. */
+function makeOrders(){
+  seed = 7; const a = [];
+  for (let i=0;i<1557;i++) a.push({d: Math.max(1, -Math.log(1-rnd())*5.3 + 2), r: 0});
+  for (let i=0;i<443;i++){ const r = rnd()<0.78?1:(rnd()<0.8?2:3); a.push({d: 20*r + 1 + rnd()*12, r}); }
+  return a;
+}
+const ORDERS = makeOrders().filter((_,i)=>i%5===0); // 400 lines, one per 5 orders, same 1,557 : 443 ratio
+
+function drawThreads(cv, mode, t){
+  const dpr = devicePixelRatio||1, w = cv.clientWidth, h = cv.clientHeight; if(!w||!h) return;
+  if (cv.width !== w*dpr){ cv.width = w*dpr; cv.height = h*dpr; }
+  const g = cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  const maxD = 75, padB = 26, rows = ORDERS.length, rowH = (h-padB)/rows;
+  let list = ORDERS.map((o,i)=>({...o,i}));
+  // mode "stitch": natural (interleaved) order; mode "sort": slow ones peel to the bottom
+  const order = mode==="sort" ? [...list].sort((a,b)=>(a.r>0)-(b.r>0) || a.d-b.d) : list.sort((a,b)=>((a.i*7919)%rows)-((b.i*7919)%rows));
+  const pos = new Map(order.map((o,k)=>[o.i,k]));
+  const nat = new Map([...ORDERS.keys()].map(i=>[i,(i*7919)%rows]));
+  const ease = x => x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
+  ORDERS.forEach((o,i)=>{
+    const k = mode==="sort" ? nat.get(i) + (pos.get(i)-nat.get(i))*ease(Math.min(1,Math.max(0,(t-0.25)/0.75))) : pos.get(i);
+    const y = k*rowH + rowH/2;
+    const grow = mode==="stitch" ? ease(Math.min(1, t*1.4 - (k/rows)*0.4)) : 1;
+    const len = (o.d/maxD)*(w-8)*Math.max(0,grow);
+    g.strokeStyle = o.r ? "rgba(252,107,51,0.95)" : "rgba(40,214,223,0.55)";
+    g.lineWidth = Math.max(0.5,rowH*0.55);
+    g.beginPath(); g.moveTo(4,y); g.lineTo(4+len,y); g.stroke();
+    if (o.r && grow>0.98){ g.fillStyle="#fc6b33"; for(let r=1;r<=o.r;r++){ const x=4+((20*r)/maxD)*(w-8); if(x<4+len){ g.fillRect(x-1,y-rowH*0.6,2,rowH*1.2);} } }
+  });
+  // highlight the protagonist
+  if (mode==="stitch" && t>0.9){ const y = h*0.18; g.strokeStyle="#f1eee9"; g.lineWidth=2.5; g.beginPath(); g.moveTo(4,y); g.lineTo(4+(49.7/maxD)*(w-8),y); g.stroke();
+    g.fillStyle="#f1eee9"; g.font="12px ui-monospace,monospace"; g.fillText("Order 990201 · 50 d", 8+(49.7/maxD)*(w-8), y+4); }
+  g.fillStyle="#a4abb8"; g.font="11px ui-monospace,monospace";
+  [0,7,14,30,45,60,75].forEach(d=>{ const x=4+(d/maxD)*(w-8); g.fillText(d+" d", Math.min(x, w-28), h-8); });
+}
+
+/* ---------- chapter 1 timeline (real timestamps of o-990201 / i-880834) ---------- */
+const EV = [
+  ["place order","23 May 20:01",0],["confirm order","24 May 13:08",0.71],["pick item","26 May 07:22",2.47],["create package","29 May 14:21",5.76],
+  ["send package","30 May 06:33",6.44],["failed delivery","30 May 11:13",6.63,1],["package delivered","30 May 13:01",6.71],
+  ["payment reminder","13 Jun 13:08",20.71,1],["payment reminder","3 Jul 13:08",40.71,1],["pay order","12 Jul 13:21",49.72]
+];
+function buildTimeline(){
+  const s = document.getElementById("tl"); const X = d => 30 + (d/50)*940; const Y = 120;
+  let h = `<line class="axis" x1="20" y1="${Y}" x2="980" y2="${Y}"/>`;
+  h += `<path class="thread" id="th" d="M${X(0)} ${Y} L${X(6.71)} ${Y}"/>`;
+  h += `<path class="gap" id="gp" d="M${X(6.71)} ${Y} L${X(49.72)} ${Y}" stroke-dasharray="940" stroke-dashoffset="940"/>`;
+  EV.forEach((e,i)=>{
+    const x = X(e[2]);
+    let label;
+    if (i<=6){ // the first-week burst: printed as a little log listing, like the raw data
+      const ly = 14 + i*15;
+      label = `<text class="ts" x="30" y="${ly}">${e[1]}</text><text x="128" y="${ly}"${e[3]?' fill="var(--ember)"':''}>${e[0]}</text>`;
+    } else {
+      const anchor = i===EV.length-1 ? "end" : "middle";
+      label = `<text x="${x}" y="${Y+30}" text-anchor="${anchor}"${e[3]?' fill="var(--ember)"':''}>${e[0]}</text><text class="ts" x="${x}" y="${Y+45}" text-anchor="${anchor}">${e[1]}</text>`;
+    }
+    h += `<g class="ev${e[3]?" warn":""}" data-i="${i}"><circle cx="${x}" cy="${Y}" r="${e[3]?5:4.5}"/>${label}</g>`;
+  });
+  h += `<path d="M240 20 L250 20 L250 ${14+6*15} L240 ${14+6*15} M250 ${(14+14+6*15)/2} Q 270 ${(14+14+6*15)/2} ${X(3.4)} ${Y-12}" stroke="oklch(1 0 0 / .25)" fill="none"/>`;
+  h += `<text class="ts" x="${X(28)}" y="${Y-14}" text-anchor="middle" fill="var(--ember)">49 days from confirmed to paid</text>`;
+  h += `<text class="big" id="big" x="${X(28)}" y="${Y+88}" text-anchor="middle" opacity="0" style="font-size:24px">Delivered in <tspan fill="var(--trace)">7 days</tspan>. Paid in <tspan fill="var(--ember)">50</tspan>.</text>`;
+  s.innerHTML = h;
+}
+function playTimeline(){
+  const s = document.getElementById("tl"); const evs = s.querySelectorAll(".ev");
+  evs.forEach(e=>{ e.style.transition="none"; e.style.opacity=0; });
+  const gp = s.querySelector("#gp"); gp.style.transition="none"; gp.style.strokeDashoffset=940;
+  const big = s.querySelector("#big"); big.style.transition="none"; big.setAttribute("opacity",0);
+  requestAnimationFrame(()=>{
+    evs.forEach((e,i)=>{ const delay = i<7 ? 500 + i*220 : 2600 + (i-7)*900;
+      e.style.transition=`opacity 400ms cubic-bezier(.34,1.56,.64,1) ${reduce?0:delay}ms`; e.style.opacity=1; });
+    gp.style.transition=`stroke-dashoffset ${reduce?0:2600}ms cubic-bezier(.65,0,.35,1) ${reduce?0:2200}ms`; gp.style.strokeDashoffset=0;
+    setTimeout(()=>{ big.style.transition="opacity 700ms"; big.setAttribute("opacity",1); }, reduce?0:5600);
+  });
+}
+
+/* ---------- count-up ---------- */
+const nf = new Intl.NumberFormat("en-US");
+function countUp(el, ms=1400){ const to=+el.dataset.to, pre=el.dataset.pre||""; if(reduce){el.textContent=pre+nf.format(to);return;}
+  const t0=performance.now(); const f=t=>{ const p=Math.min(1,(t-t0)/ms), e=1-Math.pow(1-p,4); el.textContent=pre+nf.format(Math.round(to*e)); if(p<1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
+/* ---------- typed questions ---------- */
+let qTimer; function typeQuestions(){
+  const qs=["Where are we losing money?","What should we automate first?","Which deliveries fail, and how often?"]; const el=document.getElementById("q");
+  clearTimeout(qTimer); let qi=0, ci=0, del=false;
+  const tick=()=>{ const q=qs[qi]; if(!del){ ci++; el.textContent=q.slice(0,ci); if(ci===q.length){del=true; qTimer=setTimeout(tick,1500);return;} }
+    else { ci--; el.textContent=q.slice(0,ci); if(ci===0){del=false; qi=(qi+1)%qs.length;} }
+    qTimer=setTimeout(tick, del?22:55); };
+  if(reduce){ el.textContent=qs[0]; return; } tick();
+}
+
+/* ---------- story player (state: playing | paused | manual) ---------- */
+const stage=document.getElementById("stage"), chs=[...stage.querySelectorAll(".chapter")], bars=document.getElementById("bars");
+chs.forEach(()=>bars.insertAdjacentHTML("beforeend","<i><b></b></i>"));
+const fills=[...bars.querySelectorAll("b")];
+let cur=-1, elapsed=0, last=0, paused=false;
+function animCanvas(id, mode, ms){ const cv=document.getElementById(id); const t0=performance.now();
+  const f=t=>{ const p=reduce?1:Math.min(1,(t-t0)/ms); drawThreads(cv,mode,p); if(p<1 && chs[cur].contains(cv)) requestAnimationFrame(f); };
+  requestAnimationFrame(f); }
+function go(n){
+  n=Math.max(0,Math.min(chs.length-1,n)); if(n===cur) return; cur=n; elapsed=0;
+  chs.forEach((c,i)=>c.classList.toggle("on",i===n));
+  fills.forEach((b,i)=>b.style.width = i<n?"100%":"0%");
+  if(n===1) playTimeline();
+  if(n===3) animCanvas("cv3","stitch",3200);
+  if(n===4) animCanvas("cv4","sort",3400);
+  if(n===5) chs[5].querySelectorAll(".n").forEach(e=>countUp(e,1600));
+  if(n===6) typeQuestions();
+}
+function loop(t){ const dt = last? t-last : 0; last=t;
+  if(!paused && !reduce){ elapsed+=dt; const dur=+chs[cur].dataset.dur; fills[cur].style.width=Math.min(100,elapsed/dur*100)+"%"; if(elapsed>=dur && cur<chs.length-1) go(cur+1); }
+  requestAnimationFrame(loop); }
+stage.addEventListener("mouseenter",()=>{paused=true;}); stage.addEventListener("mouseleave",()=>{paused=false;});
+document.getElementById("next").onclick=()=>go(cur+1); document.getElementById("prev").onclick=()=>go(cur-1);
+const toEnd=()=>{ go(chs.length-1); }; document.getElementById("skip").onclick=toEnd;
+document.getElementById("cta").onclick=()=>alert("In the product, this opens the case files (company picker), then the business briefing.");
+stage.addEventListener("keydown",e=>{ if(["ArrowRight"," ","PageDown"].includes(e.key)){e.preventDefault();go(cur+1);} if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();go(cur-1);} });
+let wheelLock=0; stage.addEventListener("wheel",e=>{ e.preventDefault(); const now=Date.now(); if(now-wheelLock<900||Math.abs(e.deltaY)<8) return; wheelLock=now; go(cur+(e.deltaY>0?1:-1)); },{passive:false});
+stage.addEventListener("click",e=>{ if(e.target.closest("button")) return; const r=stage.getBoundingClientRect(); go(cur + ((e.clientX-r.left) > r.width*0.3 ? 1 : -1)); });
+if(reduce) document.getElementById("hint").textContent="reduced motion: no autoplay · use Next";
+buildTimeline(); go(0); requestAnimationFrame(loop);
+addEventListener("resize",()=>{ if(cur===3) drawThreads(document.getElementById("cv3"),"stitch",1); if(cur===4) drawThreads(document.getElementById("cv4"),"sort",1); });
+
+/* ---------- motif replays ---------- */
+document.querySelectorAll("[data-replay]").forEach(m=>{
+  const run=()=>{ m.classList.remove("play"); void m.offsetWidth; m.classList.add("play"); const c=m.querySelector(".cnt"); if(c) countUp(c); };
+  m.addEventListener("click",run); if(m.dataset.count!==undefined) countUp(m.querySelector(".cnt"));
+});
+</script>
+<script type="module">
+try{
+  const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+  mermaid.initialize({ startOnLoad:false, theme:"base", themeVariables:{ fontFamily:"Hanken Grotesk, system-ui, sans-serif", primaryColor:"#e6f9fa", primaryBorderColor:"#007187", primaryTextColor:"#111826", lineColor:"#535b69", secondaryColor:"#fdeee6", tertiaryColor:"#f3eefe" } });
+  await mermaid.run({ querySelector:"pre.mermaid" });
+}catch(e){ document.querySelectorAll(".dia").forEach(d=>d.insertAdjacentHTML("beforeend",`<div class="err">Mermaid could not load: ${e.message}</div>`)); }
+</script>
+</body>
+</html>
