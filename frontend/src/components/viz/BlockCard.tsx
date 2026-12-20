@@ -20,7 +20,6 @@ export function BlockCard({ raw, unit }: { raw: unknown; unit?: string | null })
   if (r.view === "error") return null; // a chart that can't be drawn is left out, not shown as an error
 
   const b = r.block;
-  const caption = b.spec.caption;
   const seriesCols = b.spec.series ?? [];
   return (
     <Card
@@ -50,13 +49,6 @@ export function BlockCard({ raw, unit }: { raw: unknown; unit?: string | null })
           columns={[{ key: b.spec.xKey ?? "", label: b.spec.xKey ?? "" }, ...seriesCols.map((s) => ({ key: s.key, label: s.label, format: s.format })), ...Object.keys(b.data[0] ?? {}).filter((k) => k !== b.spec.xKey && !seriesCols.some((s) => s.key === k)).map((k) => ({ key: k, label: k }))]}
         />
       )}
-      {r.view !== "table" && b.overflow && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          Showing top {b.overflow.shown} of {b.overflow.total.toLocaleString("en-US")}
-          {b.overflow.totalIsLowerBound ? "+" : ""}. Omitted rows aren&apos;t missing data.
-        </p>
-      )}
-      {caption && <p className="mt-3 border-t pt-3 text-[0.8125rem] leading-relaxed text-muted-foreground">{caption}</p>}
     </Card>
   );
 }
