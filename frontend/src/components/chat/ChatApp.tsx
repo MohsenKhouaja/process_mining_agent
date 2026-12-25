@@ -1,39 +1,21 @@
 "use client";
 
-import { WifiOff } from "lucide-react";
-import { useMemo, useState } from "react";
-import { AssistantRuntimeProvider, useExternalStoreRuntime, type AppendMessage, type ThreadMessageLike } from "@assistant-ui/react";
-import { useObserveChat, type UiMessage } from "@/lib/useObserveChat";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { loadCharts } from "@/components/viz/LazyChart";
+import { LoadGuard } from "@/components/LoadGuard";
+import { useObserveChat } from "@/lib/useObserveChat";
 import type { AssistantTurn } from "@/lib/wire/reducer";
 import { CurrentTurnContext, RetryContext, RunningContext, ThreadIdContext, TurnsContext } from "./context";
 import { Briefing } from "./Briefing";
 import { Header } from "./Header";
 import { Rail, RailDrawer } from "./Rail";
-import { Thread } from "./Thread";
+import { Opening } from "./Opening";
+import { Trouble } from "./Trouble";
 import { UndoToast } from "./UndoToast";
 
-type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
-
-export function convert(m: UiMessage): ThreadMessageLike {
-  if (m.role === "user") return { id: m.id, role: "user", content: [{ type: "text", text: m.text }] };
-  const t = m.turn;
-  const content: Exclude<ThreadMessageLike["content"], string>[number][] = [];
-  for (const p of t.parts) {
-    if (p.type === "text") content.push({ type: "text", text: p.text });
-    else
-      content.push({
-        type: "tool-call",
-        toolCallId: p.toolCallId,
-        toolName: p.toolName,
-        args: ((p.input ?? {}) as Record<string, Json>) ?? {},
-        result: p.state === "output-available" ? (p.output ?? {}) : p.state === "output-error" ? { error: p.errorText ?? "failed" } : undefined,
-        isError: p.state === "output-error",
-      });
-  }
-  return { id: m.id, role: "assistant", content, status: t.done ? { type: "complete", reason: "stop" } : { type: "running" } };
-}
-
-const textOf = (a: AppendMessage) => a.content.map((p) => (p.type === "text" ? p.text : "")).join("");
+/** The conversation view and its libraries are heavy, and a first visit opens on the company page: they load after it. */
+const loadConversation = () => import("./Conversation");
+const Conversation = lazy(loadConversation);
 
 export function ChatApp() {
   const chat = useObserveChat();
@@ -44,19 +26,23 @@ export function ChatApp() {
     return r;
   }, [chat.messages]);
 
-  const runtime = useExternalStoreRuntime<UiMessage>({
-    messages: chat.messages,
-    isRunning: chat.running,
-    convertMessage: convert,
-    onNew: async (a) => chat.send(textOf(a)),
-    onCancel: async () => chat.cancel(),
-  });
+  // once the company page is up, fetch the rest in the background so the first question opens at once
+  const ready = !!chat.dataset;
+  useEffect(() => {
+    if (!ready) return;
+    const go = () => void loadConversation().then(loadCharts).catch(() => {}); // a failure shows up, with a way out, where it is needed
+    if (!("requestIdleCallback" in window)) {
+      const t = setTimeout(go, 300);
+      return () => clearTimeout(t);
+    }
+    const id = requestIdleCallback(go, { timeout: 2000 });
+    return () => cancelIdleCallback(id);
+  }, [ready]);
 
   const last = chat.messages[chat.messages.length - 1];
   const canRetry = !chat.running && last?.role === "assistant" && (!!last.turn.error || !!last.turn.stopped);
 
   return (
-    <AssistantRuntimeProvider runtime={runtime}>
       <TurnsContext.Provider value={turns}>
         <ThreadIdContext.Provider value={chat.threadId}>
           <RunningContext.Provider value={chat.running}>
@@ -73,20 +59,15 @@ export function ChatApp() {
                     </p>
                   )}
                   {chat.loadError ? (
-                    <div className="mx-auto mt-20 flex w-full max-w-md flex-col items-start px-6">
-                      <span className="cut-4 grid size-11 place-items-center bg-secondary text-destructive">
-                        <WifiOff className="size-5" aria-hidden />
-                      </span>
-                      <h1 className="disp mt-4 text-3xl">Can&apos;t reach the analysis server</h1>
-                      <p className="mt-2.5 leading-relaxed text-quiet">{chat.loadError} The demo may be restarting; try again in a moment.</p>
-                      <button type="button" className="cut-8 mt-5 inline-flex h-12 items-center bg-primary px-6 font-[560] text-primary-foreground transition-colors hover:bg-[var(--deep-2)]" onClick={() => location.reload()}>
-                        Try again
-                      </button>
-                    </div>
+                    <Trouble title="Can&apos;t reach the analysis server" text={`${chat.loadError} The demo may be restarting; try again in a moment.`} />
                   ) : chat.messages.length === 0 ? (
                     <Briefing chat={chat} />
                   ) : (
-                    <Thread chat={chat} />
+                    <LoadGuard fallback={<Trouble title="This page didn&apos;t load fully" text="The connection may have dropped. Your question is kept; load the page again to see the answer." />}>
+                      <Suspense fallback={<Opening chat={chat} />}>
+                        <Conversation chat={chat} />
+                      </Suspense>
+                    </LoadGuard>
                   )}
                 </div>
                 {/* the open drawer covers the page, so it shows its own */}
@@ -97,6 +78,5 @@ export function ChatApp() {
           </RunningContext.Provider>
         </ThreadIdContext.Provider>
       </TurnsContext.Provider>
-    </AssistantRuntimeProvider>
   );
 }

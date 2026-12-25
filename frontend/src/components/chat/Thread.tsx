@@ -14,6 +14,7 @@ import type { AssistantTurn, Part } from "@/lib/wire/reducer";
 import { MiniCaseFile } from "./Briefing";
 import { Composer } from "./Composer";
 import { CurrentTurnContext, useRetry, useTurns } from "./context";
+import { BUBBLE } from "./Opening";
 import { Questions } from "./Questions";
 
 function Markdown({ text }: { text: string }) {
@@ -180,7 +181,7 @@ function AssistantMessage() {
 function UserMessage() {
   return (
     <MessagePrimitive.Root className="flex justify-end pb-1 pt-6 first:pt-2" data-role="user">
-      <div className="cut-6 max-w-[88%] min-w-0 bg-primary px-[22px] py-3 text-[17px] leading-[1.45] tracking-[-0.012em] text-primary-foreground sm:max-w-[min(34em,86%)]">
+      <div className={BUBBLE}>
         <MessagePrimitive.Parts components={{ Text: ({ text }) => <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</p> }} />
       </div>
     </MessagePrimitive.Root>

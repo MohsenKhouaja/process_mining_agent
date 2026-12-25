@@ -5,8 +5,8 @@ import { resolveBlock } from "@/lib/blocks";
 import { humanizeKey } from "@/lib/format";
 import { plainEmptyReason, singleRowTiles } from "@/lib/blockview";
 import type { ChartBlock } from "@/lib/wire/schema";
-import { ChartView } from "./ChartView";
 import { DataTable } from "./DataTable";
+import { LazyChart } from "./LazyChart";
 import { StatTiles } from "./StatTiles";
 
 /** One visual from the backend. Handles ok / empty / invalid / malformed so a bad block never breaks the message. */
@@ -27,6 +27,18 @@ export function BlockCard({ raw, unit, currency, previous }: { raw: unknown; uni
   const asTiles = r.view === "chart" ? singleRowTiles(b) : null;
   const seriesCols = b.spec.series ?? [];
   const chart = r.view === "chart" && !asTiles;
+  const table = (
+    <DataTable
+      block={b}
+      columns={[
+        { key: b.spec.xKey ?? "", label: humanizeKey(b.spec.xKey ?? "") },
+        ...seriesCols.map((s) => ({ key: s.key, label: s.label, format: s.format })),
+        ...Object.keys(b.data[0] ?? {})
+          .filter((k) => k !== b.spec.xKey && !seriesCols.some((s) => s.key === k))
+          .map((k) => ({ key: k, label: humanizeKey(k) })),
+      ]}
+    />
+  );
   return (
     <Card
       title={b.spec.title}
@@ -50,19 +62,7 @@ export function BlockCard({ raw, unit, currency, previous }: { raw: unknown; uni
       {r.view === "stat" && <StatTiles block={b} currency={currency} previous={previous} />}
       {asTiles && <StatTiles block={asTiles} currency={currency} />}
       {r.view === "table" && <DataTable block={b} />}
-      {chart && !showTable && <ChartView block={b} />}
-      {chart && showTable && (
-        <DataTable
-          block={b}
-          columns={[
-            { key: b.spec.xKey ?? "", label: humanizeKey(b.spec.xKey ?? "") },
-            ...seriesCols.map((s) => ({ key: s.key, label: s.label, format: s.format })),
-            ...Object.keys(b.data[0] ?? {})
-              .filter((k) => k !== b.spec.xKey && !seriesCols.some((s) => s.key === k))
-              .map((k) => ({ key: k, label: humanizeKey(k) })),
-          ]}
-        />
-      )}
+      {chart && (showTable ? table : <LazyChart block={b} table={table} />)}
     </Card>
   );
 }
