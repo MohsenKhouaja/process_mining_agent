@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { preload } from "react-dom";
 import { ChatApp } from "@/components/chat/ChatApp";
 
 export const metadata: Metadata = {
@@ -7,6 +8,7 @@ export const metadata: Metadata = {
 };
 
 export default function AppPage() {
+  preload("/api/datasets", { as: "fetch", crossOrigin: "anonymous" }); // asked for alongside the scripts, not after them
   return (
     <main className="h-dvh">
       <ChatApp />
