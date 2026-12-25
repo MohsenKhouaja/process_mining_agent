@@ -2,36 +2,43 @@
 
 import { useState } from "react";
 import { resolveBlock } from "@/lib/blocks";
+import { humanizeKey } from "@/lib/format";
+import { plainEmptyReason, singleRowTiles } from "@/lib/blockview";
+import type { ChartBlock } from "@/lib/wire/schema";
 import { ChartView } from "./ChartView";
 import { DataTable } from "./DataTable";
 import { StatTiles } from "./StatTiles";
 
 /** One visual from the backend. Handles ok / empty / invalid / malformed so a bad block never breaks the message. */
-export function BlockCard({ raw, unit }: { raw: unknown; unit?: string | null }) {
+export function BlockCard({ raw, unit, currency, previous }: { raw: unknown; unit?: string | null; currency?: string | null; previous?: ChartBlock | null }) {
   const r = resolveBlock(raw);
   const [showTable, setShowTable] = useState(false);
 
   if (r.view === "empty")
     return (
       <Card title={r.title}>
-        <p className="text-sm text-muted-foreground">{r.reason}</p>
+        <p className="text-quiet">{plainEmptyReason(r.reason)}</p>
       </Card>
     );
   if (r.view === "error") return null; // a chart that can't be drawn is left out, not shown as an error
 
   const b = r.block;
+  // a chart of one row is one or two numbers: say them as figures, not as a lone bar
+  const asTiles = r.view === "chart" ? singleRowTiles(b) : null;
   const seriesCols = b.spec.series ?? [];
+  const chart = r.view === "chart" && !asTiles;
   return (
     <Card
       title={b.spec.title}
+      caption={b.spec.caption}
       unit={unit}
       actions={
-        r.view === "chart" ? (
-          <div role="group" aria-label="Chart or table" className="inline-flex shrink-0 rounded-md border bg-muted/60 p-0.5 text-xs">
+        chart ? (
+          <div role="group" aria-label="Show as chart or table" className="cut-6 inline-flex shrink-0 bg-secondary p-[3px] text-sm">
             {(["Chart", "Table"] as const).map((v) => {
               const on = (v === "Table") === showTable;
               return (
-                <button key={v} type="button" aria-pressed={on} onClick={() => setShowTable(v === "Table")} className={`rounded px-2.5 py-1 font-medium transition-colors ${on ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}>
+                <button key={v} type="button" aria-pressed={on} onClick={() => setShowTable(v === "Table")} className={`cut-4 h-[33px] px-[15px] font-[540] transition-colors [@media(pointer:coarse)]:h-10 ${on ? "bg-card text-foreground" : "text-quiet hover:text-foreground"}`}>
                   {v}
                 </button>
               );
@@ -40,48 +47,50 @@ export function BlockCard({ raw, unit }: { raw: unknown; unit?: string | null })
         ) : null
       }
     >
-      {r.view === "stat" && <StatTiles block={b} />}
+      {r.view === "stat" && <StatTiles block={b} currency={currency} previous={previous} />}
+      {asTiles && <StatTiles block={asTiles} currency={currency} />}
       {r.view === "table" && <DataTable block={b} />}
-      {r.view === "chart" && !showTable && <ChartView block={b} />}
-      {r.view === "chart" && showTable && (
+      {chart && !showTable && <ChartView block={b} />}
+      {chart && showTable && (
         <DataTable
           block={b}
-          columns={[{ key: b.spec.xKey ?? "", label: b.spec.xKey ?? "" }, ...seriesCols.map((s) => ({ key: s.key, label: s.label, format: s.format })), ...Object.keys(b.data[0] ?? {}).filter((k) => k !== b.spec.xKey && !seriesCols.some((s) => s.key === k)).map((k) => ({ key: k, label: k }))]}
+          columns={[
+            { key: b.spec.xKey ?? "", label: humanizeKey(b.spec.xKey ?? "") },
+            ...seriesCols.map((s) => ({ key: s.key, label: s.label, format: s.format })),
+            ...Object.keys(b.data[0] ?? {})
+              .filter((k) => k !== b.spec.xKey && !seriesCols.some((s) => s.key === k))
+              .map((k) => ({ key: k, label: humanizeKey(k) })),
+          ]}
         />
       )}
     </Card>
   );
 }
 
-function Card({ title, unit, children, actions, tone }: { title: string; unit?: string | null; children: React.ReactNode; actions?: React.ReactNode; tone?: "error" }) {
+function Card({ title, caption, unit, children, actions }: { title: string; caption?: string | null; unit?: string | null; children: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <figure className={`min-w-0 rounded-lg border bg-card shadow-xs ${tone === "error" ? "border-destructive/40" : ""}`}>
-      <figcaption className="flex items-start justify-between gap-3 px-4 pb-1 pt-3.5 sm:px-5">
-        <div className="min-w-0">
-          <h3 className="text-[1rem] font-semibold leading-snug">{title}</h3>
-          {unit && <p className="eyebrow mt-1 text-muted-foreground">{unit}</p>}
+    <figure className="cut-6 min-w-0 bg-card">
+      <figcaption className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2.5 px-5 pb-1 pt-[18px] sm:px-[26px] sm:pt-[22px]">
+        <div className="min-w-[12rem] flex-1">
+          <h3 className="text-xl font-[560] leading-tight tracking-[-0.032em]">{title}</h3>
+          {caption && <p className="mt-1 max-w-[36rem] text-[15px] leading-snug text-muted-foreground">{caption}</p>}
+          {unit && <p className="mt-1 text-[15px] leading-snug text-muted-foreground">Counted {unit.replace(/^per\b/i, "per")}</p>}
         </div>
         {actions}
       </figcaption>
-      <div className="px-4 pb-4 pt-3 sm:px-5">{children}</div>
+      <div className="px-5 pb-5 pt-3 sm:px-[26px]">{children}</div>
     </figure>
   );
 }
 
-export function BlockSkeleton({ label, status }: { label: string; status?: string }) {
+/** A still placeholder while a visual is computed (the step line above already spins; this doesn't add more motion). */
+export function BlockSkeleton({ label }: { label: string }) {
   return (
-    <div className="rounded-lg border bg-card px-4 py-4 sm:px-5" role="status" aria-live="polite">
-      <div className="mb-4 flex items-center gap-2.5 text-sm text-muted-foreground">
-        <span className="dots" aria-hidden>
-          <span />
-          <span />
-          <span />
-        </span>
-        <span>{status ?? label}</span>
-      </div>
-      <div className="space-y-2.5" aria-hidden>
+    <div className="cut-6 bg-card px-5 py-[18px] sm:px-[26px]" aria-hidden>
+      <p className="mb-3.5 text-[15px] text-muted-foreground">{label}…</p>
+      <div className="space-y-2.5">
         {[78, 56, 92, 44].map((w, i) => (
-          <div key={i} className="h-3.5 animate-pulse rounded-sm bg-muted" style={{ width: `${w}%` }} />
+          <div key={i} className="cut-2 h-3 bg-secondary" style={{ width: `${w}%` }} />
         ))}
       </div>
     </div>

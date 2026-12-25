@@ -1,29 +1,32 @@
-import { AlertTriangle, Calculator, Check, Cog, Database, FileSearch, LineChart, ListChecks, Loader2, Wrench } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
+import { PixelIcon, type PixelIconName } from "@/components/pixel/PixelIcon";
 import { cn } from "@/lib/utils";
 
-const ICON = { get_schema: FileSearch, run_sql: Database, run_analysis: LineChart, render_chart: LineChart, cost_model: Calculator, pm4py: Cog, todo_write: ListChecks } as const;
+const ICON: Record<string, PixelIconName> = { get_schema: "search", run_sql: "data", run_analysis: "chart", render_chart: "chart", cost_model: "calc", pm4py: "chart" };
 
-export type StepState = "running" | "done" | "error";
+export type StepState = "running" | "done" | "error" | "stopped";
 
 /** One compact line of the assistant's work: tool icon, plain-language label, optional summary, status at the right. */
 export function StepRow({ tool, label, summary, state, tone, className }: { tool: string; label: string; summary?: string; state: StepState; tone?: "error" | "ok"; className?: string }) {
-  const Icon = ICON[tool as keyof typeof ICON] ?? Wrench;
   return (
-    <div className={cn("flex min-w-0 items-center gap-2.5 text-[0.8125rem]", className)}>
-      <span className="grid size-6 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
-        <Icon className="size-3.5" aria-hidden />
+    <div className={cn("flex min-w-0 items-center gap-[11px] text-[15px] leading-snug", className)}>
+      <span className="cut-3 grid size-[30px] shrink-0 place-items-center bg-secondary text-primary">
+        <PixelIcon name={ICON[tool] ?? "search"} className="size-4" />
       </span>
-      <span className="min-w-0 flex-1 truncate">
-        <span className="font-medium text-foreground">{label}</span>
-        {summary && <span className={cn("ml-2", tone === "error" ? "text-destructive" : "text-muted-foreground")}>{summary}</span>}
+      <span className="min-w-0 flex-1 max-sm:py-0.5 sm:truncate">
+        <span className="font-[560] text-foreground">{label}</span>
+        {summary && <span className={cn("text-sm max-sm:block sm:ml-2", tone === "error" ? "text-destructive" : "text-muted-foreground")}>{summary}</span>}
       </span>
-      <span className="shrink-0" aria-live="polite">
+      {/* no live region per step: the answer announces itself once (Thread) instead of "Done" fifteen times */}
+      <span className="shrink-0">
         {state === "running" ? (
-          <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Working" />
+          <span role="img" aria-label="Working" className="px-ring block size-[18px]" />
+        ) : state === "stopped" ? (
+          <PixelIcon name="todo" label="Not finished" className="size-4 text-[var(--rose)]" />
         ) : state === "error" ? (
           <AlertTriangle className="size-4 text-destructive" aria-label="Failed" />
         ) : (
-          <Check className="size-4 text-good" aria-label="Done" />
+          <PixelIcon name="check" label="Done" className="size-4 text-good" />
         )}
       </span>
     </div>

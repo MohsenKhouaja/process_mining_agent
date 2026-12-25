@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchThreadSummaries } from "./api";
+import { failure, fetchThreadSummaries, SERVER_DOWN } from "./api";
 
 const reply = (status: number, body: unknown) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status })));
 afterEach(() => vi.unstubAllGlobals());
@@ -25,5 +25,17 @@ describe("fetchThreadSummaries", () => {
   it("returns null when the network fails", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
     expect(await fetchThreadSummaries(["th_a"])).toBeNull();
+  });
+});
+
+describe("failure", () => {
+  it("keeps the backend's own plain message", async () => {
+    const e = await failure(new Response(JSON.stringify({ error: { code: "turn_in_progress", message: "Still answering." } }), { status: 409 }));
+    expect([e.code, e.message]).toEqual(["turn_in_progress", "Still answering."]);
+  });
+  it("never shows a status code for a proxy page or an empty 502", async () => {
+    const e = await failure(new Response("<html>Bad gateway</html>", { status: 502 }));
+    expect(e.message).toBe(SERVER_DOWN);
+    expect(e.message).not.toMatch(/\d{3}/);
   });
 });

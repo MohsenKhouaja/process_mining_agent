@@ -6,9 +6,16 @@ const D1 = nf(1, 1);
 const D2 = nf(2, 2);
 const COMPACT = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
-/** Formats one cell. Strings pass through; null is "(null)", per the backend's preview convention. */
-export function formatValue(v: string | number | null | undefined, format?: NumberFormat | null): string {
-  if (v === null || v === undefined) return "(null)";
+/** An ISO 4217 code such as "EUR". Anything else ("currency units") means the records don't say which currency. */
+export const isCurrencyCode = (c: string | null | undefined): c is string => !!c && /^[A-Z]{3}$/.test(c);
+
+/**
+ * Formats one cell. Strings pass through; a missing value is an em dash.
+ * Money (`currency0`) gets a currency sign only when the currency is actually known: no dataset states one today, so
+ * by default it is a plain whole number and the card says the currency isn't recorded.
+ */
+export function formatValue(v: string | number | null | undefined, format?: NumberFormat | null, currency?: string | null): string {
+  if (v === null || v === undefined) return "—";
   if (typeof v === "string") return v;
   if (!Number.isFinite(v)) return String(v);
   switch (format) {
@@ -21,7 +28,7 @@ export function formatValue(v: string | number | null | undefined, format?: Numb
     case "percent1":
       return `${D1.format(v)}%`;
     case "currency0":
-      return `$${INT.format(v)}`;
+      return isCurrencyCode(currency) ? new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(v) : INT.format(v);
     case "days1":
       return `${D1.format(v)} d`;
     case "compact":
@@ -35,8 +42,44 @@ export function formatValue(v: string | number | null | undefined, format?: Numb
 export function formatTick(v: string | number, format?: NumberFormat | null): string {
   if (typeof v === "string") return v.length > 28 ? `${v.slice(0, 27)}…` : v;
   if (format === "percent1") return `${INT.format(v)}%`;
-  if (format === "currency0") return `$${COMPACT.format(v)}`;
+  if (format === "currency0") return COMPACT.format(v);
   return Math.abs(v) >= 10_000 ? COMPACT.format(v) : formatValue(v, format === "days1" ? "decimal1" : format);
+}
+
+/** One number style per chart: compact ("18.4K") for every value when the largest is big, full digits otherwise. */
+export function chartNumber(max: number, format?: NumberFormat | null): (v: unknown) => string {
+  const compact = Math.abs(max) >= 100_000;
+  return (v: unknown) => {
+    if (typeof v !== "number") return String(v ?? "");
+    if (compact && format !== "percent1" && format !== "days1") return COMPACT.format(v);
+    return formatValue(v, format);
+  };
+}
+
+/** Column keys the analyses use, in words a manager reads. Anything unknown is turned into a sentence-case phrase. */
+const KEY_WORDS: Record<string, string> = {
+  activity: "Step",
+  transition: "Between steps",
+  variant: "Route",
+  route: "Full route",
+  n: "Times seen",
+  pct: "Share (%)",
+  count: "Count",
+  cases: "In how many",
+  events: "Times recorded",
+  resource: "Who",
+  role: "Role",
+  period: "Period",
+  bucket: "Duration",
+  days: "Days",
+  q: "",
+  name: "",
+};
+
+export function humanizeKey(key: string): string {
+  if (key in KEY_WORDS) return KEY_WORDS[key]!;
+  const words = key.replace(/[_.]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").trim().toLowerCase();
+  return words ? words[0]!.toUpperCase() + words.slice(1) : key;
 }
 
 /** Breaks an axis label into at most `maxLines` lines of about `maxChars`, on word boundaries; the last line ends with an ellipsis if text was cut. */

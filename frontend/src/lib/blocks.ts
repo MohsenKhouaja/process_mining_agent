@@ -1,3 +1,4 @@
+import { humanizeKey } from "./format";
 import { ChartBlock, ChartType } from "./wire/schema";
 
 export type Resolved =
@@ -18,7 +19,7 @@ export function resolveBlock(raw: unknown): Resolved {
   if (typeof rawType === "string" && !ChartType.safeParse(rawType).success) {
     const rows = (raw as { data?: unknown } | null)?.data;
     if (Array.isArray(rows) && rows.length > 0 && typeof rows[0] === "object") {
-      const patched = { ...(raw as object), spec: { ...(raw as { spec: object }).spec, type: "table", columns: Object.keys(rows[0] as object).slice(0, 8).map((k) => ({ key: k, label: k })) } };
+      const patched = { ...(raw as object), spec: { ...(raw as { spec: object }).spec, type: "table", columns: Object.keys(rows[0] as object).slice(0, 8).map((k) => ({ key: k, label: humanizeKey(k) })) } };
       const p = ChartBlock.safeParse(patched);
       if (p.success) return { view: "table", block: p.data };
     }
