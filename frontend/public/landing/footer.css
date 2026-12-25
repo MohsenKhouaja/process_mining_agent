@@ -1,0 +1,44 @@
+/* The footer mine. Everything here sits on one canvas drawn by footer.js. */
+.mine{--shaft:33%;position:relative;isolation:isolate;overflow:hidden;margin-top:clamp(56px,7vw,110px);color:var(--cloud-4)}
+.mine>canvas{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+.mine .in{position:relative;width:min(1280px,100% - 2*var(--gutter));margin-inline:auto}
+[data-ground]{height:36px}[data-shaft]{position:absolute;left:var(--shaft);top:0;width:66px;height:100%;translate:-50%;pointer-events:none;visibility:hidden}
+.bedrock{padding:54px 0 30px}[data-word]{height:calc((min(1280px,100vw - 2*var(--gutter)))*.142)}
+.deep-row{display:grid;grid-template-columns:1.1fr .6fr 1.7fr;gap:28px 5%;margin-top:44px;font-size:15px}.deep-row h3{margin-bottom:8px;font:500 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--cloud-2)}.deep-row nav a{display:block;width:fit-content;padding:3px 0;color:var(--cloud-4)}.deep-row .two{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}.mine .deep-row a:hover,.mine .u:hover{color:var(--white);text-decoration:underline;text-underline-offset:3px}.mine .u{text-decoration:underline;text-underline-offset:3px}
+.up{display:inline-flex;align-items:center;gap:11px;height:50px;margin-top:18px;padding:0 24px;background:var(--cloud-4);color:var(--ink);clip-path:var(--c8);font-weight:560;letter-spacing:-.012em}.up:hover{background:var(--white)}.up svg{transition:translate .25s var(--ease)}.up:hover svg{translate:0 -4px}
+.mine :is(.deep-row a,.u):focus-visible{outline-color:var(--clay-2)}.mine .up:focus-visible{outline:3px solid var(--clay);outline-offset:-6px}
+.fine{margin-top:34px;max-width:96ch;font-size:14px;color:var(--cloud-2)}
+@media (max-width:980px){.deep-row{grid-template-columns:1fr 1fr}.deep-row .wide{grid-column:1/-1}}
+@media (max-width:700px){.mine{--shaft:27px}.mine .in{width:calc(100% - 40px)}[data-shaft]{width:54px}[data-word]{height:calc((100vw - 40px)*.5)}.deep-row .two{grid-template-columns:1fr}}
+@media (max-width:420px){.deep-row{gap:26px 16px}}
+@media (max-width:700px){.deep-row>div:first-child{grid-column:1/-1}}
+.up{white-space:nowrap}
+.above{height:clamp(270px,27vw,380px)}
+.layer{display:flex;align-items:center;height:128px;padding-left:calc(var(--shaft) + 80px)}.layer:nth-child(even){padding:0 calc(100% - var(--shaft) + 80px) 0 0}.seam{flex:1;height:78px}
+.layer:nth-child(odd) .seam{max-width:560px}.layer:nth-child(4n+1) .seam{margin-left:14%}
+@media (max-width:700px){.layer,.layer:nth-child(even){height:112px;padding:0 0 0 76px}.layer .seam,.layer:nth-child(4n+1) .seam{height:62px;margin:0}}
+
+/* ---------- short version: 70% of the window. Only applies with data-short on the footer; nothing above depends on it. ---------- */
+.mine[data-short]{display:flex;flex-direction:column;min-height:70svh}
+[data-short] .above{flex:1.15 1 0;min-height:120px;height:auto}[data-short] [data-ground]{flex:none;height:18px}
+[data-short]>.in:not(.bedrock){flex:1 1 0;min-height:104px;display:grid}[data-short] .layers{display:grid;grid-template-rows:1fr 1fr}
+[data-short] .layer,[data-short] .layer:nth-child(even){height:auto;min-height:0}[data-short] .layer .seam{height:min(78px,80%)}
+[data-short] .bedrock{flex:none;display:grid;grid-template-columns:minmax(0,1.5fr) auto minmax(0,1.5fr);grid-template-rows:auto 1fr;gap:14px clamp(28px,4vw,64px);padding:26px 0 18px}
+[data-short] .deep-row{display:contents}[data-short] [data-word]{grid-area:1/1;height:auto;aspect-ratio:1/.142}
+[data-short] .deep-row>div:first-child{grid-area:2/1;display:flex;align-items:center;gap:20px;font-size:15px}[data-short] .up{height:42px;margin:0;padding:0 20px}
+[data-short] .deep-row nav{grid-row:1/3;font-size:14px}[data-short] .deep-row nav a{padding:2px 0}[data-short] .deep-row h3{margin-bottom:4px}
+[data-short] .deep-row nav:not(.wide){grid-column:2}[data-short] .deep-row .wide{grid-column:3}
+[data-short] .fine{grid-area:3/1/4/-1;max-width:none;margin:0;font-size:13px;line-height:1.45}
+@media (max-width:980px){
+  [data-short] .bedrock{grid-template-columns:1fr;grid-template-rows:none;gap:10px;padding:18px 0 14px}
+  [data-short] .deep-row nav,[data-short] .deep-row nav:not(.wide),[data-short] .deep-row .wide,[data-short] .deep-row>div:first-child,[data-short] .fine,[data-short] [data-word]{grid-area:auto}
+  [data-short] .deep-row>div:first-child{justify-content:space-between}
+  [data-short] .deep-row nav,[data-short] .deep-row .two{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px;font-size:13px}[data-short] .deep-row .two{display:contents}
+  [data-short] .deep-row h3{margin:0}[data-short] .fine{font-size:12px}
+}
+@media (max-width:700px){
+  [data-short] .above{min-height:108px}[data-short] .bedrock{gap:8px;padding:12px 0 12px}
+  [data-short] .deep-row>div:first-child{gap:10px;font-size:14px;white-space:nowrap}[data-short] .up{height:36px;padding:0 14px;gap:7px;font-size:14px}
+  [data-short] .deep-row .wide{display:block;line-height:21px}[data-short] .deep-row .wide :is(h3,a){display:inline;padding:0}[data-short] .deep-row .wide h3{margin-right:8px}[data-short] .deep-row .wide a:not(:last-child)::after{content:'\00a0\00b7  '}
+  [data-short] .fine{line-height:1.4}
+}

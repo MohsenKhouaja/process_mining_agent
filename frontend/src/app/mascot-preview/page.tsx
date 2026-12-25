@@ -7,7 +7,7 @@ export default function Page() {
       <div className="flex items-end gap-6">
         <Mascot className="size-28" state="thinking" />
         <Mascot className="size-28" />
-        <Mascot className="size-11" label="Observe" />
+        <Mascot className="size-11" label="Process Miner" />
         <Mascot className="size-7" state="thinking" />
         <Mascot className="size-4" />
       </div>
