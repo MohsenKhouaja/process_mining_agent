@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HISTORY_KEY, LEGACY_KEY, MAX_THREADS, activeEntry, addEntry, emptyHistory, loadHistory, parseHistory, relativeTime, removeEntry, saveHistory } from "./history";
+import { HISTORY_KEY, LEGACY_KEY, MAX_THREADS, activeEntry, addEntry, emptyHistory, loadHistory, parseHistory, relativeTime, removeEntry, restoreEntry, saveHistory } from "./history";
 
 const e = (n: number, d = "om") => ({ threadId: `th_${n}`, datasetId: d });
 const mem = (init: Record<string, string> = {}) => {
@@ -75,5 +75,14 @@ describe("relativeTime", () => {
     expect(relativeTime("2026-11-02T12:00:00Z", now)).toMatch(/2 Nov/);
     expect(relativeTime("garbage", now)).toBe("");
     expect(relativeTime(undefined, now)).toBe("");
+  });
+});
+
+describe("restoreEntry (undo a removal)", () => {
+  it("puts the conversation back at its old place without opening it", () => {
+    const s = { threads: [{ threadId: "a", datasetId: "om" }, { threadId: "c", datasetId: "om" }], active: "c" };
+    const r = restoreEntry(s, { threadId: "b", datasetId: "p2p" }, 1);
+    expect(r.threads.map((t) => t.threadId)).toEqual(["a", "b", "c"]);
+    expect(r.active).toBe("c");
   });
 });

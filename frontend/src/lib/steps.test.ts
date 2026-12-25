@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isHiddenStep, isUnknownKind, pm4pyLabel, stepLabel } from "./steps";
+import { isHiddenStep, isUnknownKind, plainSchemaSummary, pm4pyLabel, sameLabel, stepLabel } from "./steps";
 import type { ToolPart } from "./wire/reducer";
 import { KNOWN_KINDS, ToolOutput } from "./wire/schema";
 
@@ -52,5 +52,18 @@ describe("quiet failures", () => {
     expect(isHiddenStep(part({ state: "input-available" }))).toBe(false);
     expect(isHiddenStep(part({ output: { kind: "sql", status: "ok" } }))).toBe(false);
     expect(isHiddenStep(part({ output: { kind: "sql", status: "empty" } }))).toBe(false);
+  });
+});
+
+describe("plainSchemaSummary", () => {
+  it("puts the data check in plain words", () => {
+    expect(plainSchemaSummary("6 object types · 11 activities · 21,008 events · 2023-04–2024-06")).toBe("6 kinds of record · 11 kinds of step · 21,008 steps recorded · Apr 2023 – Jun 2024");
+  });
+});
+
+describe("sameLabel", () => {
+  it("matches a step line and a card title that say the same thing", () => {
+    expect(sameLabel("How often each step happens", "How often each step happens (counted per item)")).toBe(true);
+    expect(sameLabel("Where work waits", "Longest waits between steps")).toBe(false);
   });
 });

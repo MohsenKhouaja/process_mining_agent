@@ -107,3 +107,25 @@ export function isHiddenStep(part: ToolPart): boolean {
   if (o?.kind === "chart") return resolveBlock(o.block).view === "error";
   return false;
 }
+
+const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const ym = (y: string, m: string) => `${MONTH[Number(m) - 1] ?? m} ${y}`;
+
+/**
+ * The data-check step's summary in plain words: "6 object types · 11 activities · 21,008 events · 2023-04–2024-06"
+ * becomes "6 kinds of record · 11 kinds of step · 21,008 steps recorded · Apr 2023 – Jun 2024".
+ */
+export function plainSchemaSummary(summary: string): string {
+  return summary
+    .replace(/\bobject types?\b/gi, "kinds of record")
+    .replace(/\bactivit(?:y|ies)\b/gi, "kinds of step")
+    .replace(/\bevents?\b/gi, "steps recorded")
+    .replace(/\bcase types?\b/gi, "ways to follow the work")
+    .replace(/(\d{4})-(\d{2})\s*[–-]\s*(\d{4})-(\d{2})/g, (_, y1: string, m1: string, y2: string, m2: string) => `${ym(y1, m1)} – ${ym(y2, m2)}`);
+}
+
+/** Two labels name the same thing (a step line above a card with the same title). */
+export const sameLabel = (a: string, b: string) => {
+  const n = (x: string) => x.toLowerCase().replace(/\s*\(.*?\)\s*/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+  return n(a) === n(b);
+};

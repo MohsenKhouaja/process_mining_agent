@@ -78,7 +78,8 @@ describe("fixture streams (shared contract)", () => {
       const o = ToolOutput.parse(e.output);
       if (o.kind === "analysis" || o.kind === "cost") for (const b of o.blocks) seen.add(ChartBlock.parse(b).spec.type);
     }
-    for (const ty of ["hbar", "area", "line", "histogram", "stat", "grouped-bar", "table"]) expect(seen.has(ty)).toBe(true);
+    // durations are now plain stat tiles (no line over percentile codes), so the gallery no longer has a line chart
+    for (const ty of ["hbar", "area", "histogram", "stat", "grouped-bar", "table"]) expect(seen.has(ty)).toBe(true);
   });
 });
 

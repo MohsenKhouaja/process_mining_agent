@@ -11,6 +11,7 @@
   --font-sans: var(--font-geist);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-geist);
+  --color-quiet: var(--quiet);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -54,72 +55,97 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Direction: Bloom (docs/design/theme-bloom.css, chosen 2026-12-20). Warm light page, a big radial gradient
-   (rose crown, blush light), black ink for text and buttons, one coral accent reserved for "this is where it leaks".
-   Data colours come from the validated categorical palette (--chart-1..5). */
+/* Direction: Pixel (the landing page, public/landing, chosen 2026-12-25). Pixel scenery and corners cut in 3px steps on
+   a cool, light page; slate blue for actions, one clay accent reserved for "this is where it leaks". Surfaces are told
+   apart by fill, not by borders: a border would be cut open by the stepped corners.
+   Charts stay in the same voice: one series is quiet slate bars (--chart-ink) with clay only on the leak; several
+   series use the categorical slots (--chart-1..5), checked for colour-blind separation and 3:1 on white. */
 :root {
-  --bg: #faf6f3;
-  --surface: #ffffff;
-  --surface-2: #f1e8e3;
-  --ink: #221b1d;
-  --ink-muted: #6d6064;
-  --line: #ebdfda;
-  --coral: #e2553f;
-  --chart-base: #d9c8c2;
-  --gradient-core: #f2a9a0;
-  --gradient-halo: #f9ddd6;
-  --gradient-crown: #3b1f26;
-  --display-tracking: -0.05em;
-  --radius-card: 22px;
+  color-scheme: light;
+  --paper: #edf1f4;
+  --mist: #e1e8ed;
+  --petal: #d3dee6;
+  --stone: #c0ccd5;
+  --rose: #8ba0b0;
+  --deep: #3b5263;
+  --deep-2: #2f4352;
+  --clay: #c98d68;
+  --warm: #f6ebe3;
+  --ink: #1f2a32;
+  --quiet: #46545e;
+  --ink-muted: #5a6770;
 
-  --background: var(--bg);
+  --background: var(--paper);
   --foreground: var(--ink);
-  --card: var(--surface);
+  --card: #ffffff;
   --card-foreground: var(--ink);
-  --popover: var(--surface);
+  --popover: #ffffff;
   --popover-foreground: var(--ink);
-  --primary: var(--ink);
-  --primary-foreground: var(--bg);
-  --secondary: var(--surface-2);
+  --primary: var(--deep);
+  --primary-foreground: #ffffff;
+  --secondary: var(--mist);
   --secondary-foreground: var(--ink);
-  --muted: var(--surface-2);
+  --muted: var(--mist);
   --muted-foreground: var(--ink-muted);
-  --accent: color-mix(in oklch, var(--coral) 9%, var(--bg));
+  --accent: var(--petal);
   --accent-foreground: var(--ink);
-  --destructive: oklch(0.52 0.2 27);
-  --border: var(--line);
-  --input: #e2d3cd;
-  --ring: color-mix(in oklch, var(--coral) 70%, var(--ink));
-  /* categorical slots 1-5 (validated: CVD dE >= 11, contrast relief via direct labels + table view) */
-  --chart-1: #257de0;
-  --chart-2: #f47230;
-  --chart-3: #00b894;
-  --chart-4: #f2a600;
-  --chart-5: #ee7fac;
-  --chart-grid: #efe5e0;
-  --good: #3d7a52;
-  --warn: oklch(0.58 0.13 70);
-  --signal: var(--coral);
-  --signal-ink: color-mix(in oklch, var(--coral) 68%, var(--ink));
-  --signal-soft: color-mix(in oklch, var(--coral) 16%, var(--bg));
-  --radius: 0.875rem;
-  --sidebar: color-mix(in oklch, var(--surface-2) 55%, var(--bg));
+  --destructive: #a1392b;
+  --border: #d3dce3;
+  --input: var(--stone);
+  --ring: #5c7689;
+  /* single series: quiet bars (>= 3:1 on white) and a darker line; clay (--signal) marks the leak only */
+  --chart-ink: #7a91a2;
+  --chart-ink-strong: var(--deep);
+  --chart-1: #2f6ca3;
+  --chart-2: #c4703f;
+  --chart-3: #1b9384;
+  --chart-4: #b08a2e;
+  --chart-5: #94558f;
+  --chart-grid: #e6ecf0;
+  --good: var(--deep);
+  --warn: #875334;
+  --signal: var(--clay);
+  --signal-ink: #875334;
+  --signal-soft: var(--warm);
+  --radius: 0px;
+  --sidebar: var(--mist);
   --sidebar-foreground: var(--ink);
-  --sidebar-primary: var(--ink);
-  --sidebar-primary-foreground: var(--bg);
-  --sidebar-accent: var(--surface);
+  --sidebar-primary: var(--deep);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff;
   --sidebar-accent-foreground: var(--ink);
-  --sidebar-border: var(--line);
+  --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
+
+  /* round corners cut in 3px blocks, small to large (same shapes as public/landing/style.css) */
+  --c2:polygon(0 6px,0 3px,3px 3px,3px 0,6px 0,calc(100% - 6px) 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% 6px,100% calc(100% - 6px),100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,calc(100% - 6px) 100%,6px 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px),0 calc(100% - 6px));
+  --c3:polygon(0 9px,0 6px,0 3px,3px 3px,3px 0,9px 0,calc(100% - 9px) 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% 6px,100% 9px,100% calc(100% - 9px),100% calc(100% - 6px),100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,calc(100% - 9px) 100%,9px 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px),0 calc(100% - 6px),0 calc(100% - 9px));
+  --c4:polygon(0 12px,0 9px,0 6px,3px 6px,3px 3px,6px 3px,6px 0,12px 0,calc(100% - 12px) 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% 9px,100% 12px,100% calc(100% - 12px),100% calc(100% - 9px),100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,calc(100% - 12px) 100%,12px 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px),0 calc(100% - 9px),0 calc(100% - 12px));
+  --c6:polygon(0 18px,0 15px,0 12px,3px 12px,3px 9px,3px 6px,6px 6px,6px 3px,12px 3px,12px 0,18px 0,calc(100% - 18px) 0,calc(100% - 12px) 0,calc(100% - 12px) 3px,calc(100% - 6px) 3px,calc(100% - 6px) 6px,calc(100% - 3px) 6px,calc(100% - 3px) 9px,calc(100% - 3px) 12px,100% 12px,100% 15px,100% 18px,100% calc(100% - 18px),100% calc(100% - 15px),100% calc(100% - 12px),calc(100% - 3px) calc(100% - 12px),calc(100% - 3px) calc(100% - 9px),calc(100% - 3px) calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) calc(100% - 3px),calc(100% - 12px) calc(100% - 3px),calc(100% - 12px) 100%,calc(100% - 18px) 100%,18px 100%,12px 100%,12px calc(100% - 3px),6px calc(100% - 3px),6px calc(100% - 6px),3px calc(100% - 6px),3px calc(100% - 9px),3px calc(100% - 12px),0 calc(100% - 12px),0 calc(100% - 15px),0 calc(100% - 18px));
+  --c8:polygon(0 24px,0 21px,0 18px,0 15px,3px 15px,3px 12px,3px 9px,6px 9px,6px 6px,9px 6px,9px 3px,15px 3px,15px 0,24px 0,calc(100% - 24px) 0,calc(100% - 15px) 0,calc(100% - 15px) 3px,calc(100% - 9px) 3px,calc(100% - 9px) 6px,calc(100% - 6px) 6px,calc(100% - 6px) 9px,calc(100% - 3px) 9px,calc(100% - 3px) 12px,calc(100% - 3px) 15px,100% 15px,100% 18px,100% 21px,100% 24px,100% calc(100% - 24px),100% calc(100% - 21px),100% calc(100% - 18px),100% calc(100% - 15px),calc(100% - 3px) calc(100% - 15px),calc(100% - 3px) calc(100% - 12px),calc(100% - 3px) calc(100% - 9px),calc(100% - 6px) calc(100% - 9px),calc(100% - 6px) calc(100% - 6px),calc(100% - 9px) calc(100% - 6px),calc(100% - 9px) calc(100% - 3px),calc(100% - 15px) calc(100% - 3px),calc(100% - 15px) 100%,calc(100% - 24px) 100%,24px 100%,15px 100%,15px calc(100% - 3px),9px calc(100% - 3px),9px calc(100% - 6px),6px calc(100% - 6px),6px calc(100% - 9px),3px calc(100% - 9px),3px calc(100% - 12px),3px calc(100% - 15px),0 calc(100% - 15px),0 calc(100% - 18px),0 calc(100% - 21px),0 calc(100% - 24px));
 }
+
+/* A clipped box also clips its own outline, so focus is drawn inside the shape. */
+@utility cut-2 { clip-path: var(--c2); border-radius: 0; &:focus-visible { outline: 3px solid var(--focus, var(--ring)); outline-offset: -4px; border-radius: 0; } }
+@utility cut-3 { clip-path: var(--c3); border-radius: 0; &:focus-visible { outline: 3px solid var(--focus, var(--ring)); outline-offset: -4px; border-radius: 0; } }
+@utility cut-4 { clip-path: var(--c4); border-radius: 0; &:focus-visible { outline: 3px solid var(--focus, var(--ring)); outline-offset: -5px; border-radius: 0; } }
+@utility cut-6 { clip-path: var(--c6); border-radius: 0; &:focus-visible { outline: 3px solid var(--focus, var(--ring)); outline-offset: -6px; border-radius: 0; } }
+@utility cut-8 { clip-path: var(--c8); border-radius: 0; &:focus-visible { outline: 3px solid var(--focus, var(--ring)); outline-offset: -7px; border-radius: 0; } }
+/* small mono label, as on the landing page */
+@utility label { font-family: var(--font-geist-mono); font-size: 0.75rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.05em; text-transform: uppercase; }
+@utility font-pixel { font-family: var(--font-geist-pixel), var(--font-geist-mono), monospace; font-weight: 400; letter-spacing: -0.02em; }
+@utility pixelated { image-rendering: pixelated; }
 
 @layer base {
   * { @apply border-border; }
   html { @apply font-sans; height: 100%; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
   body { @apply bg-background text-foreground; min-height: 100%; font-feature-settings: "cv11" 1; text-rendering: optimizeLegibility; }
   h1, h2, h3 { font-family: var(--font-geist); text-wrap: balance; letter-spacing: -0.03em; }
-  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
-  ::selection { background: color-mix(in oklch, var(--signal) 30%, transparent); }
+  p, li, dd, figcaption { text-wrap: pretty; }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+  .bg-primary { --focus: #e3bfa6; }
+  ::selection { background: var(--petal); }
+  * { scrollbar-width: thin; scrollbar-color: var(--stone) transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -127,34 +153,42 @@
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
 
-/* Display type: tight, heavy, like the landing hero. */
-.disp { font-family: var(--font-geist); font-weight: 650; letter-spacing: var(--display-tracking); line-height: 1.02; }
+/* Display type: tight, like the landing hero. */
+.disp { font-family: var(--font-geist); font-weight: 570; letter-spacing: -0.048em; line-height: 1.06; }
 
-/* Film grain over the gradients (decorative). */
-.grain { position: absolute; inset: 0; opacity: 0.1; mix-blend-mode: multiply; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E"); }
+/* A bar in the pixel style: stepped ends and a light checker over a flat colour (--bar). */
+.px-bar { display: block; height: 15px; min-width: 12px; clip-path: var(--c2); background: conic-gradient(#fff5 25%, #0000 0 50%, #fff5 0 75%, #0000 0) 0 0 / 6px 6px var(--bar, var(--chart-ink)); }
 
-.avatar-bloom { background: radial-gradient(circle at 50% 120%, var(--gradient-core), var(--gradient-halo) 70%); }
-.avatar-bloom[data-kind="real"] { background: radial-gradient(circle at 50% 120%, color-mix(in oklch, var(--gradient-core) 60%, var(--gradient-crown)), var(--gradient-core) 75%); color: var(--bg); }
+/* A turning ring of eight blocks: something is being worked on. */
+.px-ring { --dot: linear-gradient(#000 0 0); --at: var(--dot) 50% 0, var(--dot) 100% 50%, var(--dot) 50% 100%, var(--dot) 0 50%, var(--dot) 15% 15%, var(--dot) 85% 15%, var(--dot) 85% 85%, var(--dot) 15% 85%; background: conic-gradient(var(--clay) 90deg, var(--rose) 0); mask: var(--at); mask-size: 3px 3px; mask-repeat: no-repeat; animation: px-turn 1s steps(8) infinite; }
+@keyframes px-turn { to { rotate: 1turn; } }
 
-/* The case file's cover in the analyst: crown at the top, blush light rising from below. */
-.case-cover { color: var(--ink); }
-.case-cover::before { content: ""; position: absolute; inset: 0; z-index: -2; background: radial-gradient(130% 120% at 50% 130%, var(--bg) 0%, var(--gradient-halo) 30%, var(--gradient-core) 62%, color-mix(in oklch, var(--gradient-core) 55%, var(--gradient-crown)) 88%, var(--gradient-crown) 120%); }
-.case-cover::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, color-mix(in oklch, var(--bg) 70%, transparent), transparent 55%); }
+/* A slider with a square-cut handle. */
+.px-range { appearance: none; height: 24px; background: linear-gradient(var(--petal) 0 0) center / 100% 6px no-repeat; cursor: pointer; }
+.px-range::-webkit-slider-thumb { appearance: none; width: 21px; height: 21px; background: var(--deep); clip-path: var(--c3); }
+.px-range::-moz-range-thumb { width: 21px; height: 21px; border: 0; border-radius: 0; background: var(--deep); clip-path: var(--c3); }
+
+/* The route a case usually takes: one stop per step on a single line. */
+.route { display: flex; flex-wrap: wrap; row-gap: 20px; }
+.route li { position: relative; flex: 1 0 100px; padding: 24px 12px 0 0; }
+.route li::before { content: ""; position: absolute; top: 6px; left: 0; right: 0; height: 3px; background: var(--petal); }
+.route li::after { content: ""; position: absolute; top: 0; left: 0; width: 15px; height: 15px; background: var(--deep); clip-path: var(--c2); }
+.route li:last-child::before { display: none; }
+.route li[data-hot]::after { background: var(--clay); }
 
 /* The composer dock: the page fades into it instead of a hard rule. */
-.dock { position: relative; background: var(--bg); padding-top: 0.5rem; }
-.dock::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; background: linear-gradient(to top, var(--bg), transparent); pointer-events: none; }
+.dock { position: relative; background: var(--background); padding-top: 0.5rem; }
+.dock::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; background: linear-gradient(to top, var(--background), transparent); pointer-events: none; }
 
-@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
-.eyebrow { font-family: var(--font-geist-mono); font-size: 0.75rem; line-height: 1rem; letter-spacing: 0.04em; text-transform: uppercase; }
 .font-num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
 
-@keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
-.dots span { display: inline-block; width: 5px; height: 5px; border-radius: 9999px; background: currentColor; animation: blink 1.2s infinite; }
-.dots span:nth-child(2) { animation-delay: 0.15s; }
-.dots span:nth-child(3) { animation-delay: 0.3s; }
+/* Figures in answer cards: never broken inside a number; they shrink with their tile (container query) instead. */
+.stat-tile { container-type: inline-size; }
+.stat-value { white-space: nowrap; font-size: clamp(1.05rem, 15cqi, 1.6875rem); line-height: 1.25; }
+.stat-hero { font-size: clamp(1.5rem, 12cqi, 2.5rem); line-height: 1.15; }
 
 /* Mascot "the ledger" (components/brand/Mascot.tsx): idle blink; while thinking the eyes scan and the signal row stretches. */
 .mascot .m-eyes, .mascot .m-pupils, .mascot .m-signal { transform-box: fill-box; }
@@ -166,19 +200,24 @@
 @keyframes mascot-scan { 0%, 100% { transform: translateX(-1.5px); } 50% { transform: translateX(1.5px); } }
 @keyframes mascot-read { 0%, 100% { transform: scaleX(0.55); } 50% { transform: scaleX(1); } }
 
-/* Chat answer typography */
-.prose-chat { font-size: 1rem; line-height: 1.7; color: var(--foreground); max-width: 68ch; }
+/* Chat answer typography. The measure is in rem, not ch: Geist's wide "0" makes 68ch about 97 characters of prose. */
+.prose-chat { font-size: 1.0625rem; line-height: 1.6; letter-spacing: -0.01em; color: var(--quiet); max-width: 40rem; overflow-wrap: break-word; }
 .prose-chat > :last-child { margin-bottom: 0; }
 .prose-chat p { margin: 0 0 0.9em; }
 .prose-chat ul, .prose-chat ol { margin: 0 0 0.9em 1.2em; padding: 0; }
-.prose-chat ul { list-style: disc; } .prose-chat ol { list-style: decimal; }
+.prose-chat ul { list-style: square; } .prose-chat ol { list-style: decimal; }
 .prose-chat li { margin: 0.3em 0; padding-left: 0.2em; }
-.prose-chat li::marker { color: var(--muted-foreground); }
-.prose-chat strong { font-weight: 650; }
-.prose-chat a { color: var(--ring); text-decoration: underline; text-underline-offset: 3px; }
+.prose-chat li::marker { color: var(--rose); }
+.prose-chat ol li::marker { color: var(--muted-foreground); }
+.prose-chat strong { font-weight: 560; color: var(--foreground); }
+/* the finding: what the answer puts in bold first */
+.prose-chat > p:first-child strong:first-of-type { padding: 2px 4px; margin-inline: -4px; background: var(--warm); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.prose-chat a { color: var(--deep); text-decoration: underline; text-underline-offset: 3px; }
 .prose-chat table { border-collapse: collapse; margin: 0 0 0.9em; font-size: 0.875rem; display: block; overflow-x: auto; max-width: 100%; }
-.prose-chat th { font-weight: 600; font-size: 0.8125rem; color: var(--muted-foreground); }
+.prose-chat th { font-weight: 500; font-size: 0.8125rem; color: var(--muted-foreground); }
 .prose-chat th, .prose-chat td { border-bottom: 1px solid var(--border); padding: 0.4em 1em 0.4em 0; text-align: left; vertical-align: top; }
-.prose-chat code { font-family: var(--font-geist-mono); font-size: 0.85em; background: var(--muted); padding: 0.12em 0.4em; border-radius: 0.3em; }
-.prose-chat h1, .prose-chat h2, .prose-chat h3 { font-size: 1.0625rem; font-weight: 650; margin: 1.3em 0 0.45em; letter-spacing: -0.01em; }
-.prose-chat blockquote { margin: 0 0 0.9em; padding-left: 1em; border-left: 3px solid var(--signal); color: var(--muted-foreground); }
+.prose-chat pre { overflow-x: auto; max-width: 100%; margin: 0 0 0.9em; padding: 0.9em 1.1em; clip-path: var(--c3); background: var(--card); font-size: 0.8125rem; }
+.prose-chat pre code { background: none; padding: 0; }
+.prose-chat code { font-family: var(--font-geist-mono); font-size: 0.85em; background: var(--mist); padding: 0.12em 0.4em; }
+.prose-chat h1, .prose-chat h2, .prose-chat h3 { font-size: 1.125rem; font-weight: 560; color: var(--foreground); margin: 1.3em 0 0.45em; letter-spacing: -0.02em; }
+.prose-chat blockquote { margin: 0 0 0.9em; padding: 0.8em 1.2em; clip-path: var(--c4); background: var(--warm); color: var(--foreground); }

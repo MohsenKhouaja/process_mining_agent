@@ -40,6 +40,13 @@ export function removeEntry(s: HistoryState, threadId: string): HistoryState {
   return { threads: s.threads.filter((t) => t.threadId !== threadId), active: s.active === threadId ? null : s.active };
 }
 
+/** Undo of a removal: puts the conversation back where it was in the list (not made active). */
+export function restoreEntry(s: HistoryState, e: Entry, index: number): HistoryState {
+  const rest = s.threads.filter((t) => t.threadId !== e.threadId);
+  const at = Math.max(0, Math.min(index, rest.length));
+  return { threads: [...rest.slice(0, at), { threadId: e.threadId, datasetId: e.datasetId }, ...rest.slice(at)].slice(0, MAX_THREADS), active: s.active };
+}
+
 export const setActive = (s: HistoryState, threadId: string | null): HistoryState => ({ ...s, active: threadId });
 
 export const activeEntry = (s: HistoryState): Entry | null => s.threads.find((t) => t.threadId === s.active) ?? null;

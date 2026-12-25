@@ -2,27 +2,56 @@ import { formatValue } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ChartBlock } from "@/lib/wire/schema";
 
-const LINE_LABEL = { labor: "Labor", cash: "Cash", count: "Count", time: "Time" } as const;
-// Left rule colour = which lever the number belongs to. Labor and cash are never added together.
-const LINE_RULE = { labor: "border-l-chart-1", cash: "border-l-chart-3", count: "border-l-muted-foreground/50", time: "border-l-chart-2" } as const;
+const LINE_LABEL = { labor: "staff time", cash: "money involved", count: "count", time: "time" } as const;
 
-export function StatTiles({ block, className }: { block: ChartBlock; className?: string }) {
+/**
+ * The figures of a stat block. When the block holds a saving (a `labor` tile), that saving is the hero: first, large,
+ * on a warm ground, so it is never confused with the bigger "money involved" figure beside it. Labor and cash are
+ * never added together. Values never wrap inside a number; they shrink with their tile instead.
+ */
+export function StatTiles({ block, className, currency, previous }: { block: ChartBlock; className?: string; currency?: string | null; previous?: ChartBlock | null }) {
   const row = block.data[0] ?? {};
-  const tiles = block.spec.tiles ?? [];
+  const before = previous?.data[0] ?? null;
+  const all = block.spec.tiles ?? [];
+  const hero = all.find((t) => t.line === "labor") ?? null;
+  const tiles = all.filter((t) => t !== hero);
+  const value = (key: string, format: typeof all[number]["format"]) => formatValue(row[key], format, currency);
+  const was = (key: string, format: typeof all[number]["format"]) => {
+    if (!before || before[key] === undefined || before[key] === row[key]) return null;
+    return formatValue(before[key], format, currency);
+  };
   return (
-    <dl className={cn("grid gap-x-6 gap-y-5", className ?? (tiles.length >= 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"))}>
-      {tiles.map((t) => (
-        <div key={t.valueKey} className={cn("min-w-0 border-l-2 pl-3.5", t.line ? LINE_RULE[t.line] : "border-l-border")}>
-          <dt className="text-[0.8125rem] leading-snug text-muted-foreground">
-            {t.label}
-            {t.line && <span className="sr-only"> ({LINE_LABEL[t.line]})</span>}
-          </dt>
-          <dd className="font-num mt-1 font-heading text-[1.625rem] font-semibold leading-none tracking-tight [overflow-wrap:anywhere]">
-            {formatValue(row[t.valueKey], t.format)}
-            {t.unit && <span className="ml-1 font-sans text-sm font-normal tracking-normal text-muted-foreground">{t.unit}</span>}
-          </dd>
+    <div className="space-y-2">
+      {hero && (
+        <div className="stat-tile cut-4 bg-signal-soft px-5 py-4">
+          <p className="text-sm leading-snug text-signal-ink">
+            {hero.label}
+            <span className="sr-only"> ({LINE_LABEL.labor})</span>
+          </p>
+          <p className="stat-value stat-hero font-pixel mt-1 text-foreground">
+            {value(hero.valueKey, hero.format)}
+            {hero.unit && <span className="ml-1.5 font-sans text-sm font-normal tracking-normal text-muted-foreground">{hero.unit}</span>}
+          </p>
+          {was(hero.valueKey, hero.format) && <p className="mt-1 text-xs text-muted-foreground">was {was(hero.valueKey, hero.format)}</p>}
         </div>
-      ))}
-    </dl>
+      )}
+      {tiles.length > 0 && (
+        <dl className={cn("grid gap-2", className ?? (tiles.length >= 3 ? "grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3" : "grid-cols-1 min-[360px]:grid-cols-2"))}>
+          {tiles.map((t) => (
+            <div key={t.valueKey} className="stat-tile cut-4 min-w-0 bg-background px-4 py-3 sm:px-[18px]">
+              <dt className="text-sm leading-snug text-muted-foreground">
+                {t.label}
+                {t.line && t.line !== "count" && t.line !== "time" && <span className="sr-only"> ({LINE_LABEL[t.line]})</span>}
+              </dt>
+              <dd className="stat-value font-pixel mt-1 text-primary">
+                {value(t.valueKey, t.format)}
+                {t.unit && <span className="ml-1 font-sans text-sm font-normal tracking-normal text-muted-foreground">{t.unit}</span>}
+              </dd>
+              {was(t.valueKey, t.format) && <dd className="mt-1 text-xs text-muted-foreground">was {was(t.valueKey, t.format)}</dd>}
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }

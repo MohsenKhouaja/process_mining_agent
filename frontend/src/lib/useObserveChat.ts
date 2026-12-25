@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, cancelTurn, createThread, fetchDatasets, fetchThread, fetchThreadSummaries, openChat, reattachTurn, type StoredThread, type ThreadSummary } from "./api";
+import { ApiError, SERVER_DOWN, cancelTurn, createThread, fetchDatasets, fetchThread, fetchThreadSummaries, openChat, reattachTurn, type StoredThread, type ThreadSummary } from "./api";
 import { chooseBoot, onReturn } from "./boot";
-import { activeEntry, addEntry, emptyHistory, loadHistory, removeEntry, saveHistory, setActive, type HistoryState } from "./history";
+import { activeEntry, addEntry, emptyHistory, loadHistory, removeEntry, restoreEntry, saveHistory, setActive, type Entry, type HistoryState } from "./history";
 import { followTurn } from "./wire/resume";
 import { applyEvent, newTurn, turnFromStored, type AssistantTurn, type WireEvent } from "./wire/reducer";
 import type { Dataset } from "./wire/schema";
@@ -15,6 +15,9 @@ export type Conversation = { threadId: string; datasetId: string; title: string 
 const toMessages = (t: Pick<StoredThread, "messages">): UiMessage[] =>
   t.messages.map((m) => (m.role === "user" ? { id: m.id, role: "user" as const, text: m.parts.map((p) => (p.type === "text" ? p.text : "")).join("") } : { id: m.id, role: "assistant" as const, turn: turnFromStored(m) }));
 const uid = (p: string) => `${p}_${Math.random().toString(36).slice(2, 10)}`;
+
+/** The conversation just removed from this device, kept for a few seconds so it can be undone. */
+export type Removed = { entry: Entry; index: number; title: string | null; wasOpen: boolean };
 
 export type ChatState = {
   datasets: Dataset[];
@@ -29,12 +32,24 @@ export type ChatState = {
   historyReady: boolean;
   openConversation: (threadId: string) => Promise<void>;
   removeConversation: (threadId: string) => void;
+  removed: Removed | null;
+  undoRemove: () => void;
+  dismissRemoved: () => void;
   select: (datasetId: string) => void;
   send: (text: string, opts?: { retry?: boolean }) => Promise<void>;
   cancel: () => void;
   retry: () => void;
   newConversation: () => void;
+  /** A question handed over by a link (`/app?q=…`), waiting in the composer for the visitor to send or edit. */
+  draft: string | null;
+  clearDraft: () => void;
 };
+
+/** `?q=` from the address: trimmed, capped, or null. */
+export function draftFrom(search: string): string | null {
+  const q = new URLSearchParams(search).get("q")?.trim();
+  return q ? q.slice(0, 500) : null;
+}
 
 export function useObserveChat(): ChatState {
   const [datasets, setDatasets] = useState<Dataset[]>([]);
@@ -47,6 +62,8 @@ export function useObserveChat(): ChatState {
   const [hist, setHist] = useState<HistoryState>(emptyHistory);
   const [summaries, setSummaries] = useState<Record<string, ThreadSummary>>({});
   const [historyReady, setHistoryReady] = useState(false);
+  const [removed, setRemoved] = useState<Removed | null>(null);
+  const [draft, setDraft] = useState<string | null>(null);
   const histRef = useRef<HistoryState>(emptyHistory());
   const abort = useRef<AbortController | null>(null);
   const lastText = useRef<string>("");
@@ -151,7 +168,8 @@ export function useObserveChat(): ChatState {
       } catch (e) {
         flush();
         if (ctl.signal.aborted) {
-          patchTurn(asstId, (t) => ({ ...t, done: true }));
+          // Stop (or leaving the conversation): keep what arrived and say it was stopped
+          patchTurn(asstId, (t) => ({ ...t, done: true, stopped: !t.done }));
         } else {
           const msg =
             e instanceof ApiError
@@ -192,7 +210,9 @@ export function useObserveChat(): ChatState {
       // Not a fresh mount: Next (cacheComponents) kept /app alive while the user was on the landing page, and its
       // effects re-run when it is shown again. State is intact; only a deep link to another company changes it.
       const wanted = new URLSearchParams(location.search).get("dataset");
-      if (wanted) history.replaceState(null, "", location.pathname);
+      const q = draftFrom(location.search);
+      if (wanted || q) history.replaceState(null, "", location.pathname);
+      if (q) setDraft(q);
       const { switchTo } = onReturn({ ids: idsRef.current, wanted, current: datasetRef.current });
       if (switchTo) reset(switchTo);
       void refreshSummaries();
@@ -215,9 +235,11 @@ export function useObserveChat(): ChatState {
         try {
           const saved = activeEntry(h);
           const wanted = new URLSearchParams(location.search).get("dataset");
+          const q = draftFrom(location.search);
+          if (q) setDraft(q); // filled in, never sent on its own: a link alone shouldn't start an answer
           const plan = chooseBoot({ ids: reg.datasets.map((d) => d.id), defaultId: reg.defaultId, wanted, saved });
           chosen = plan.datasetId;
-          if (wanted) history.replaceState(null, "", location.pathname); // the link has done its job; a reload should restore as usual
+          if (wanted || q) history.replaceState(null, "", location.pathname); // the link has done its job; a reload should restore as usual
           if (plan.tryRestore && saved) {
             const t = await fetchThread(saved.threadId);
             if (t && !dead) {
@@ -239,7 +261,7 @@ export function useObserveChat(): ChatState {
         void refreshSummaries();
         if (!dead) setDatasetId(chosen);
       } catch (e) {
-        if (!dead) setLoadError(e instanceof Error ? e.message : "Could not reach the server.");
+        if (!dead) setLoadError(e instanceof ApiError ? e.message : SERVER_DOWN);
       }
     })();
     return () => {
@@ -272,10 +294,18 @@ export function useObserveChat(): ChatState {
 
   const cancel = useCallback(() => {
     abort.current?.abort();
-    if (!threadRef.current) return;
-    const p = cancelTurn(threadRef.current).finally(() => {
-      if (stopping.current === p) stopping.current = null;
-    });
+    const tid = threadRef.current;
+    if (!tid) return;
+    const p = cancelTurn(tid)
+      .then(async (cancelled) => {
+        if (cancelled) return;
+        // Nothing was left to stop: the server finished the answer first. Show the finished answer, not a stopped one.
+        const t = await fetchThread(tid).catch(() => null);
+        if (t && !t.running && threadRef.current === tid) setMessages(toMessages(t));
+      })
+      .finally(() => {
+        if (stopping.current === p) stopping.current = null;
+      });
     stopping.current = p;
   }, []);
 
@@ -315,6 +345,13 @@ export function useObserveChat(): ChatState {
   const removeConversation = useCallback(
     (id: string) => {
       const wasOpen = histRef.current.active === id;
+      const index = histRef.current.threads.findIndex((t) => t.threadId === id);
+      const entry = histRef.current.threads[index];
+      if (entry) {
+        const sm = summaries[id];
+        const firstQ = wasOpen ? messages.find((m) => m.role === "user") : undefined;
+        setRemoved({ entry, index, wasOpen, title: sm?.title ?? (firstQ && firstQ.role === "user" ? firstQ.text : null) });
+      }
       commit((st) => removeEntry(st, id));
       if (wasOpen) {
         abort.current?.abort();
@@ -323,8 +360,16 @@ export function useObserveChat(): ChatState {
         setRunning(false);
       }
     },
-    [commit, setThread],
+    [commit, setThread, summaries, messages],
   );
+
+  const dismissRemoved = useCallback(() => setRemoved(null), []);
+  const undoRemove = useCallback(() => {
+    if (!removed) return;
+    commit((st) => restoreEntry(st, removed.entry, removed.index));
+    setRemoved(null);
+    if (removed.wasOpen) void openConversation(removed.entry.threadId);
+  }, [removed, commit, openConversation]);
 
   // Keep titles and times fresh when the user comes back to the tab.
   useEffect(() => {
@@ -352,5 +397,6 @@ export function useObserveChat(): ChatState {
   });
 
   const dataset = datasets.find((d) => d.id === datasetId) ?? null;
-  return { datasets, dataset, threadId, messages, running, loadError, notice, conversations, historyReady, openConversation, removeConversation, select, send, cancel, retry, newConversation };
+  const clearDraft = useCallback(() => setDraft(null), []);
+  return { draft, clearDraft, datasets, dataset, threadId, messages, running, loadError, notice, conversations, historyReady, openConversation, removeConversation, removed, undoRemove, dismissRemoved, select, send, cancel, retry, newConversation };
 }

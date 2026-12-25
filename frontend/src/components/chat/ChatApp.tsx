@@ -10,6 +10,7 @@ import { Briefing } from "./Briefing";
 import { Header } from "./Header";
 import { Rail, RailDrawer } from "./Rail";
 import { Thread } from "./Thread";
+import { UndoToast } from "./UndoToast";
 
 type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 
@@ -52,7 +53,7 @@ export function ChatApp() {
   });
 
   const last = chat.messages[chat.messages.length - 1];
-  const canRetry = !chat.running && last?.role === "assistant" && !!last.turn.error;
+  const canRetry = !chat.running && last?.role === "assistant" && (!!last.turn.error || !!last.turn.stopped);
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
@@ -67,18 +68,18 @@ export function ChatApp() {
                 <div className="flex min-w-0 flex-1 flex-col">
                   <Header chat={chat} onOpenDrawer={() => setDrawerOpen(true)} />
                   {chat.notice && (
-                    <p role="status" className="border-b bg-signal-soft px-4 py-2 text-center text-sm text-foreground">
+                    <p role="status" className="bg-signal-soft px-4 py-2 text-center text-sm text-foreground">
                       {chat.notice}
                     </p>
                   )}
                   {chat.loadError ? (
                     <div className="mx-auto mt-20 flex w-full max-w-md flex-col items-start px-6">
-                      <span className="grid size-10 place-items-center rounded-xl bg-destructive/10 text-destructive">
+                      <span className="cut-4 grid size-11 place-items-center bg-secondary text-destructive">
                         <WifiOff className="size-5" aria-hidden />
                       </span>
                       <h1 className="disp mt-4 text-3xl">Can&apos;t reach the analysis server</h1>
-                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{chat.loadError} The demo may be restarting. Try again in a moment.</p>
-                      <button type="button" className="mt-5 inline-flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-semibold text-background hover:opacity-90" onClick={() => location.reload()}>
+                      <p className="mt-2.5 leading-relaxed text-quiet">{chat.loadError} The demo may be restarting; try again in a moment.</p>
+                      <button type="button" className="cut-8 mt-5 inline-flex h-12 items-center bg-primary px-6 font-[560] text-primary-foreground transition-colors hover:bg-[var(--deep-2)]" onClick={() => location.reload()}>
                         Try again
                       </button>
                     </div>
@@ -88,6 +89,8 @@ export function ChatApp() {
                     <Thread chat={chat} />
                   )}
                 </div>
+                {/* the open drawer covers the page, so it shows its own */}
+                {!drawerOpen && <UndoToast chat={chat} />}
               </div>
             </CurrentTurnContext.Provider>
           </RetryContext.Provider>

@@ -14,13 +14,18 @@ export class ApiError extends Error {
   }
 }
 
-async function failure(r: Response): Promise<ApiError> {
+/** Shown when the server answers with something that isn't one of its own errors (a proxy page, a crash, a timeout). */
+export const SERVER_DOWN = "The analysis server isn't answering right now.";
+
+/** Our backend's errors carry a plain message; anything else (HTML from a proxy, an empty 502) gets one fixed sentence, never a status code. */
+export async function failure(r: Response): Promise<ApiError> {
   try {
     const j = (await r.json()) as { error?: { code?: string; message?: string } };
-    return new ApiError(r.status, j.error?.code ?? "http_error", j.error?.message ?? `Request failed (${r.status})`);
+    if (j.error?.message) return new ApiError(r.status, j.error.code ?? "http_error", j.error.message);
   } catch {
-    return new ApiError(r.status, "http_error", `Request failed (${r.status})`);
+    /* not JSON */
   }
+  return new ApiError(r.status, "http_error", SERVER_DOWN);
 }
 
 export async function fetchDatasets(): Promise<{ datasets: Dataset[]; defaultId: string }> {
@@ -57,12 +62,18 @@ export async function reattachTurn(threadId: string, from: number, turn: string 
   return r;
 }
 
-/** Stop button: closing the connection no longer stops a turn on the backend. Resolves once the turn has stopped. */
-export async function cancelTurn(threadId: string): Promise<void> {
+/**
+ * Stop button: closing the connection no longer stops a turn on the backend. Resolves once the turn has stopped:
+ * true when a running turn was stopped, false when there was nothing left to stop (it had already finished).
+ */
+export async function cancelTurn(threadId: string): Promise<boolean> {
   try {
-    await fetch(`/api/threads/${threadId}/cancel`, { method: "POST" });
+    const r = await fetch(`/api/threads/${threadId}/cancel`, { method: "POST" });
+    if (!r.ok) return true;
+    const j = (await r.json()) as { cancelled?: unknown };
+    return j.cancelled !== false;
   } catch {
-    /* best effort */
+    return true; // best effort: assume it stopped
   }
 }
 

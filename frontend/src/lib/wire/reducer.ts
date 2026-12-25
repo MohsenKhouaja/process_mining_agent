@@ -23,6 +23,8 @@ export type AssistantTurn = {
   usage: Usage | null;
   error: TurnError | null;
   done: boolean;
+  /** The visitor pressed Stop: the turn ended early, and what arrived so far is kept. */
+  stopped?: boolean;
 };
 
 export type WireEvent = { type: string; [k: string]: unknown };
@@ -45,11 +47,14 @@ export function applyEvent(turn: AssistantTurn, ev: WireEvent): AssistantTurn {
     case "text-start":
       return { ...turn, parts: [...turn.parts, { type: "text", text: "", textId: str(ev.id) }] };
     case "text-delta": {
+      // Text ids restart at every model step (t_1, t_2… per step), so the same id can appear twice in one turn.
+      // A delta belongs to the newest text part with its id, never to every part that shares it.
       const id = str(ev.id);
-      const has = turn.parts.some((p) => p.type === "text" && p.textId === id);
-      const parts = has
-        ? turn.parts.map((p) => (p.type === "text" && p.textId === id ? { ...p, text: p.text + str(ev.delta) } : p))
-        : [...turn.parts, { type: "text" as const, text: str(ev.delta), textId: id }];
+      const i = turn.parts.findLastIndex((p) => p.type === "text" && p.textId === id);
+      const parts =
+        i >= 0
+          ? turn.parts.map((p, j) => (j === i && p.type === "text" ? { ...p, text: p.text + str(ev.delta) } : p))
+          : [...turn.parts, { type: "text" as const, text: str(ev.delta), textId: id }];
       return { ...turn, parts };
     }
     case "tool-input-start": {
